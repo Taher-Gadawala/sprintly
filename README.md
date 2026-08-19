@@ -4,7 +4,13 @@ FIT2101 S2 2026 group repository.
 
 ## Team
 
-Add your team members and roles here.
+Scrum master - Chester Ngt
+Deputy Scrum master - Hah Haw En
+Project Manager - Taher Yusufali
+Chief Software Testing Manager - Jonathan Che 
+Chief Backend Developer - Aung Myo Sett
+Chief Frontend Developer - Naing Bhone Htet
+
 
 ## Getting Started
 
