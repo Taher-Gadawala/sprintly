@@ -38,7 +38,7 @@ deactivate () {
 # unset irrelevant variables
 deactivate nondestructive
 
-VIRTUAL_ENV="C:\Users\Chester\Desktop\FIT2101\scrumboard\venv"
+VIRTUAL_ENV="C:\Users\Chester\Desktop\FIT2101\MA_Wednesday3pm_Team4\venv"
 export VIRTUAL_ENV
 
 _OLD_VIRTUAL_PATH="$PATH"
