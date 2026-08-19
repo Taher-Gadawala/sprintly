@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ group['name'] }} · Sprintly{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Group</div>
+    <h1>{{ group['name'] }}</h1>
+  </div>
+  <div style="display:flex;gap:10px">
+    {% if can_manage %}
+    <a href="{{ url_for('group_history', group_id=group['id']) }}" class="btn btn-outline">History log</a>
+    {% endif %}
+    <details class="disclosure">
+      <summary><span class="btn btn-primary">+ New board</span></summary>
+      <form method="POST" action="{{ url_for('create_board', group_id=group['id']) }}" class="card" style="margin-top:8px;width:260px;position:absolute;right:24px;z-index:2">
+        <div class="field">
+          <label>Board name</label>
+          <input type="text" name="name" required placeholder="e.g. Website Relaunch">
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Create board</button>
+      </form>
+    </details>
+  </div>
+</div>
+
+{% if boards %}
+<div class="grid">
+  {% for b in boards %}
+  <div class="tile">
+    <a href="{{ url_for('view_board', board_id=b['id']) }}" style="text-decoration:none;color:inherit">
+      <h3>{{ b['name'] }}</h3>
+    </a>
+    <span class="tag">{{ b['tag'] }}</span>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <a href="{{ url_for('view_board', board_id=b['id']) }}" class="btn btn-outline btn-sm">Open</a>
+      {% if can_manage %}
+      <form method="POST" action="{{ url_for('delete_board', board_id=b['id']) }}" class="inline-form"
+            onsubmit="return confirm('Delete board \'{{ b['name'] }}\'? This cannot be undone from here.');">
+        <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">No boards yet in this group. Create one to start planning work.</div>
+{% endif %}
+
+<p class="breadcrumb"><a href="{{ url_for('index') }}">&larr; All groups</a></p>
+{% endblock %}
