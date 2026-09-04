@@ -4,7 +4,7 @@ FIT2101 S2 2026 group repository.
 
 ## Team
 
-Scrum master - Chester Ngt
+Scrum master - Chester Ng
 Deputy Scrum master - Hah Haw En
 Project Manager - Taher Yusufali
 Chief Software Testing Manager - Jonathan Che 
