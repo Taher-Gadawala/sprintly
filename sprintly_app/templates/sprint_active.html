@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ sprint['name'] }} · Sprintly{% endblock %}
+{% block content %}
+{% set r = 26 %}
+{% set circumference = 2 * 3.14159265 * r %}
+{% set dashoffset = circumference * (1 - pct_complete / 100) %}
+
+<div class="sprint-head">
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="progress-ring">
+      <svg width="64" height="64" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="{{ r }}" fill="none" stroke="#E7DFD6" stroke-width="6"></circle>
+        <circle cx="32" cy="32" r="{{ r }}" fill="none" style="stroke:var(--primary)" stroke-width="6"
+                stroke-dasharray="{{ circumference }}" stroke-dashoffset="{{ dashoffset }}" stroke-linecap="round"></circle>
+      </svg>
+      <div>
+        <div class="pct">{{ pct_complete }}%</div>
+        <div class="pct-label">done</div>
+      </div>
+    </div>
+    <div>
+      <div class="eyebrow">Sprint</div>
+      <h1>{{ sprint['name'] }} <span class="badge badge-status-{{ sprint['status'] }}">{{ sprint['status'] }}</span></h1>
+    </div>
+  </div>
+  {% if sprint['status'] == 'active' %}
+  <form method="POST" action="{{ url_for('sprints.complete_sprint', sprint_id=sprint['id']) }}"
+        onsubmit="return confirm('Complete this sprint? The active board will stop accepting stage changes.');">
+    <button class="btn btn-primary" type="submit">Complete sprint</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="sprint-stats" style="margin-bottom:8px">
+  <div class="stat"><div class="num">{{ sprint['planned_hours'] }}</div><div class="label">Planned hours</div></div>
+  <div class="stat"><div class="num">{{ "%.1f"|format(total_logged) }}</div><div class="label">Hours logged</div></div>
+  <div class="stat"><div class="num">{{ sprint['start_date'] or '—' }}</div><div class="label">Started</div></div>
+  <div class="stat"><div class="num">{{ sprint['end_date'] or '—' }}</div><div class="label">Target end</div></div>
+  <div class="stat"><div class="num">{{ scrum_master['name'] if scrum_master else '—' }}</div><div class="label">Scrum master</div></div>
+  <div class="stat"><div class="num">{{ sprint['product_owner_email'] or '—' }}</div><div class="label">Product owner</div></div>
+</div>
+
+<div class="chart-card-large">
+  <div class="chart-card-head">
+    <div>
+      <h3>Burndown &amp; forecast</h3>
+      <p class="hint" style="margin:0">Remaining work vs. the ideal pace, with a forecast of where the sprint is headed.</p>
+    </div>
+  </div>
+  <div class="chart-canvas-wrap-lg"><canvas id="burndownChart"></canvas></div>
+  <div class="legend">
+    <span><span class="sw" style="background:#B9AFA5"></span> Ideal</span>
+    <span><span class="sw" style="background:#EF5A0C"></span> Actual</span>
+    <span><span class="sw" style="background:#3B6E8F"></span> Forecast</span>
+  </div>
+  <p class="chart-note">This forecast is generated automatically from logged time, live from day one of the sprint: at the start it assumes the planned pace, then bends to reflect the team's actual velocity as soon as time is logged, projecting forward to estimate where the sprint will land. It's a statistical projection (least-squares trend), not a trained machine-learning model.</p>
+</div>
+
+<div class="secondary-charts">
+  <div class="chart-card">
+    <h4>Accumulated effort</h4>
+    <div class="chart-canvas-wrap-sm"><canvas id="effortChart"></canvas></div>
+    <p class="chart-note">Cumulative hours logged across the team, day by day.</p>
+  </div>
+  <div class="chart-card">
+    <h4>Team on this sprint</h4>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      {% for m in members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
+    </div>
+    <p class="chart-note">{{ task_count }} task{{ 's' if task_count != 1 }} total &middot; {{ in_progress|length }} in progress &middot; {{ completed|length }} completed</p>
+  </div>
+</div>
+
+<div class="kanban">
+  <div class="kanban-col in_progress">
+    <h3><span class="dot"></span> In progress ({{ in_progress|length }})</h3>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>
+    {% for t in in_progress %}
+      {% include "_sprint_task_card.html" %}
+    {% else %}
+      <p class="hint">Nothing in progress.</p>
+    {% endfor %}
+  </div>
+  <div class="kanban-col completed">
+    <h3><span class="dot"></span> Completed ({{ completed|length }})</h3>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%"></div></div>
+    {% for t in completed %}
+      {% include "_sprint_task_card.html" %}
+    {% else %}
+      <p class="hint">Nothing completed yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<p class="breadcrumb"><a href="{{ url_for('boards.view_board', board_id=board['id']) }}">&larr; Back to {{ board['name'] }}</a></p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>initSprintCharts({{ sprint['id'] }});</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}History · {{ group['name'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ group['name'] }}</div>
+    <h1>History log</h1>
+  </div>
+  <form method="POST" action="{{ url_for('groups.purge_history', group_id=group['id']) }}"
+        onsubmit="return confirm('Permanently remove deletion records older than 1 month?');">
+    <button class="btn btn-outline" type="submit">Purge deletions older than 1 month</button>
+  </form>
+</div>
+
+{% if entries %}
+<table>
+  <thead>
+    <tr><th>When</th><th>Who</th><th>Action</th><th>Type</th><th>Item</th></tr>
+  </thead>
+  <tbody>
+    {% for e in entries %}
+    <tr>
+      <td>{{ e['timestamp'] }}{% if e['action']=='deleted' and e['timestamp'] < cutoff %} <span class="hint">(eligible for purge)</span>{% endif %}</td>
+      <td>{{ e['user_name'] or '—' }}</td>
+      <td style="text-transform:capitalize">{{ e['action'] }}</td>
+      <td style="text-transform:capitalize">{{ e['entity_type'] }}</td>
+      <td>{{ e['entity_name'] or ('#' ~ e['entity_id']) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">No activity recorded yet.</div>
+{% endif %}
+
+<p class="breadcrumb"><a href="{{ url_for('groups.view_group', group_id=group['id']) }}">&larr; Back to {{ group['name'] }}</a></p>
+{% endblock %}
