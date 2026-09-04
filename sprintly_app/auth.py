@@ -24,7 +24,7 @@ def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if current_user() is None:
-            return redirect(url_for("login"))
+            return redirect(url_for("auth.login"))
         return view(*args, **kwargs)
     return wrapped
 
@@ -35,7 +35,7 @@ def roles_required(*roles):
         def wrapped(*args, **kwargs):
             user = current_user()
             if user is None:
-                return redirect(url_for("login"))
+                return redirect(url_for("auth.login"))
             if user["role"] not in roles:
                 abort(403)
             return view(*args, **kwargs)
