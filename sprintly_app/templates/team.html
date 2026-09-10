@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Team · Sprintly{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ 'All users' if current_user['role'] == 'admin' else 'Your team' }}</div>
+    <h1>Team</h1>
+  </div>
+  {% if groups %}
+  <details class="disclosure">
+    <summary><span class="btn btn-primary">+ Add teammate</span></summary>
+    <div class="modal-backdrop" onclick="if(event.target===this) this.closest('details').removeAttribute('open')">
+      <div class="modal-box card" style="max-width:380px">
+        <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
+        <form method="POST" action="{{ url_for('team.create_user') }}">
+          <div class="field">
+            <label>Full name</label>
+            <input type="text" name="name" required>
+          </div>
+          <div class="field">
+            <label>Email</label>
+            <input type="email" name="email" required>
+          </div>
+          <div class="field">
+            <label>Temporary password</label>
+            <input type="password" name="password" required minlength="6">
+            <p class="hint" style="margin:4px 0 0">They should change this after logging in.</p>
+          </div>
+
+          {% if current_user['role'] == 'admin' %}
+          <div class="field">
+            <label>Role</label>
+            <select name="role" id="team-role-select" onchange="toggleTeamRoleFields()">
+              <option value="member">Member (employee)</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="field" id="team-member-group-field">
+            <label>Group</label>
+            <select name="group_id">
+              {% for g in groups %}<option value="{{ g['id'] }}">{{ g['name'] }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field" id="team-manager-groups-field" style="display:none">
+            <label>Groups they manage</label>
+            <fieldset class="checkbox-list">
+              {% for g in groups %}
+                <label><input type="checkbox" name="managed_groups" value="{{ g['id'] }}"> {{ g['name'] }}</label>
+              {% endfor %}
+            </fieldset>
+          </div>
+          {% else %}
+          <input type="hidden" name="role" value="member">
+          <div class="field">
+            <label>Group</label>
+            <select name="group_id">
+              {% for g in groups %}<option value="{{ g['id'] }}">{{ g['name'] }}</option>{% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <button class="btn btn-primary btn-block" type="submit">Add teammate</button>
+        </form>
+      </div>
+    </div>
+  </details>
+  {% endif %}
+</div>
+
+{% if users %}
+<table>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Group</th></tr></thead>
+  <tbody>
+    {% for u in users %}
+    <tr>
+      <td>{{ u['name'] }}</td>
+      <td>{{ u['email'] }}</td>
+      <td><span class="badge badge-role-{{ u['role'] }}">{{ u['role'] }}</span></td>
+      <td>{{ u['group_name'] or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  {% if groups %}
+    No teammates yet — add your first one above.
+  {% else %}
+    {{ 'Create a group first, then come back to add teammates.' if current_user['role'] == 'admin' else "You haven't been assigned to manage any groups yet." }}
+  {% endif %}
+</div>
+{% endif %}
+
+{% if current_user['role'] == 'admin' %}
+<script>
+function toggleTeamRoleFields() {
+  const role = document.getElementById('team-role-select').value;
+  document.getElementById('team-member-group-field').style.display = role === 'member' ? 'block' : 'none';
+  document.getElementById('team-manager-groups-field').style.display = role === 'manager' ? 'block' : 'none';
+}
+toggleTeamRoleFields();
+</script>
+{% endif %}
+{% endblock %}
