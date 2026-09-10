@@ -3,14 +3,15 @@ from flask import Flask
 
 import database as db
 from auth import current_user, sidebar_nav
-from blueprints import auth_routes
+from blueprints import auth_routes, team
 
 
 def create_app():
     app = Flask(__name__)
     app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-me-before-deploying")
 
-    app.register_blueprint(auth_routes.bp)
+    for module in (auth_routes, team):
+        app.register_blueprint(module.bp)
 
     @app.context_processor
     def inject_globals():
