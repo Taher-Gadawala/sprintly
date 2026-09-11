@@ -1,0 +1,179 @@
+from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
+
+import database as db
+import stats
+from auth import login_required, current_user, can_manage_group, get_board_or_404, get_sprint_or_404
+from blueprints.boards import group_members
+
+bp = Blueprint("sprints", __name__)
+
+
+@bp.route("/boards/<int:board_id>/sprints", methods=["POST"])
+@login_required
+def create_sprint(board_id):
+    user = current_user()
+    board = get_board_or_404(board_id, user=user)
+    name = request.form.get("name", "").strip()
+    if not name:
+        flash("Sprint name is required.", "error")
+        return redirect(url_for("boards.view_board", board_id=board_id))
+    scrum_master_id = request.form.get("scrum_master_id") or None
+    product_owner_email = request.form.get("product_owner_email", "").strip() or None
+    end_date = request.form.get("end_date") or None
+    sid = db.execute(
+        """INSERT INTO sprints (board_id, name, scrum_master_id, product_owner_email, end_date)
+           VALUES (?, ?, ?, ?, ?)""",
+        (board_id, name, scrum_master_id, product_owner_email, end_date),
+    )
+    for uid in request.form.getlist("member_ids"):
+        db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sid, uid))
+    db.log_history("sprint", sid, name, "created", user["id"], board["group_id"])
+    return redirect(url_for("sprints.view_sprint", sprint_id=sid))
+
+
+@bp.route("/sprints/<int:sprint_id>")
+@login_required
+def view_sprint(sprint_id):
+    user = current_user()
+    sprint, board = get_sprint_or_404(sprint_id, user=user)
+
+    # The board page shows the board's current planning sprint directly as
+    # a column, so once a sprint is done being planned there's no reason to
+    # also render a duplicate standalone planning page -- send people back
+    # to the board. Active sprints are different: their burndown/effort
+    # charts and forecast live ONLY on this page (deliberately kept off the
+    # board so the board stays a clean, chart-free column view), so an
+    # active sprint always renders here rather than bouncing away.
+    if sprint["status"] == "planning":
+        featured = db.query(
+            "SELECT id FROM sprints WHERE board_id=? AND status='planning' ORDER BY created_at DESC LIMIT 1",
+            (board["id"],), one=True,
+        )
+        if featured and featured["id"] == sprint["id"]:
+            return redirect(url_for("boards.view_board", board_id=board["id"]))
+
+    members = db.query(
+        "SELECT u.* FROM users u JOIN sprint_members sm ON sm.user_id=u.id WHERE sm.sprint_id=?", (sprint_id,)
+    )
+    scrum_master = (
+        db.query("SELECT * FROM users WHERE id=?", (sprint["scrum_master_id"],), one=True)
+        if sprint["scrum_master_id"] else None
+    )
+    can_manage = can_manage_group(user, board["group_id"])
+
+    if sprint["status"] == "planning":
+        backlog = db.query(
+            """SELECT * FROM tasks WHERE board_id=? AND sprint_id IS NULL AND deleted_at IS NULL
+               ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END""",
+            (board["id"],),
+        )
+        sprint_tasks = db.query("SELECT * FROM tasks WHERE sprint_id=? AND deleted_at IS NULL", (sprint_id,))
+        return render_template(
+            "sprint_planning.html", sprint=sprint, board=board, backlog=backlog, sprint_tasks=sprint_tasks,
+            members=members, all_group_members=group_members(board["group_id"]), scrum_master=scrum_master,
+            can_manage=can_manage,
+        )
+
+    tasks = db.query(
+        """SELECT t.*, u.name as assignee_name,
+           COALESCE((SELECT SUM(hours) FROM time_logs WHERE task_id=t.id), 0) as logged_hours
+           FROM tasks t LEFT JOIN users u ON u.id=t.assignee_id
+           WHERE t.sprint_id=? AND t.deleted_at IS NULL""",
+        (sprint_id,),
+    )
+    in_progress = [t for t in tasks if t["stage"] == "in_progress"]
+    completed = [t for t in tasks if t["stage"] == "completed"]
+    total_logged = sum(t["logged_hours"] for t in tasks)
+    pct_complete = round(100 * len(completed) / len(tasks)) if tasks else 0
+    return render_template(
+        "sprint_active.html", sprint=sprint, board=board, in_progress=in_progress, completed=completed,
+        members=members, scrum_master=scrum_master, total_logged=total_logged,
+        can_manage=can_manage, pct_complete=pct_complete, task_count=len(tasks),
+    )
+
+
+@bp.route("/sprints/<int:sprint_id>/members", methods=["POST"])
+@login_required
+def add_sprint_member(sprint_id):
+    sprint, board = get_sprint_or_404(sprint_id)
+    if sprint["status"] != "planning":
+        abort(404)
+    uid = request.form.get("user_id")
+    if uid:
+        db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sprint_id, uid))
+    return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
+
+
+@bp.route("/sprints/<int:sprint_id>/edit", methods=["POST"])
+@login_required
+def edit_sprint(sprint_id):
+    # Lets a sprint's name, scrum master, target end date, and product
+    # owner email be updated after the initial "plan a sprint" form is
+    # closed -- previously those fields were only ever set once, at
+    # creation, with no way to fix a typo'd date or email afterward.
+    user = current_user()
+    sprint, board = get_sprint_or_404(sprint_id, user=user)
+    back = request.referrer or url_for("boards.view_board", board_id=board["id"])
+    if sprint["status"] != "planning":
+        flash("Sprint details can only be edited while it's in planning.", "error")
+        return redirect(back)
+    name = request.form.get("name", "").strip() or sprint["name"]
+    scrum_master_id = request.form.get("scrum_master_id") or None
+    end_date = request.form.get("end_date") or None
+    product_owner_email = request.form.get("product_owner_email", "").strip() or None
+    db.execute(
+        "UPDATE sprints SET name=?, scrum_master_id=?, end_date=?, product_owner_email=? WHERE id=?",
+        (name, scrum_master_id, end_date, product_owner_email, sprint_id),
+    )
+    flash("Sprint details updated.", "success")
+    return redirect(back)
+
+
+@bp.route("/sprints/<int:sprint_id>/start", methods=["POST"])
+@login_required
+def start_sprint(sprint_id):
+    user = current_user()
+    sprint, board = get_sprint_or_404(sprint_id, user=user)
+    back = request.referrer or url_for("boards.view_board", board_id=board["id"])
+    tasks = db.query("SELECT * FROM tasks WHERE sprint_id=? AND deleted_at IS NULL", (sprint_id,))
+    if not tasks:
+        flash("Add at least one task to the sprint before starting it.", "error")
+        return redirect(back)
+    if not sprint["end_date"]:
+        flash("Set a target end date before starting the sprint.", "error")
+        return redirect(back)
+    planned = sum(t["expected_hours"] or 0 for t in tasks)
+    db.execute(
+        "UPDATE sprints SET status='active', start_date=date('now'), planned_hours=? WHERE id=?",
+        (planned, sprint_id),
+    )
+    db.log_history("sprint", sprint_id, sprint["name"], "started", user["id"], board["group_id"])
+    # Starting a sprint from the board page should keep you on the board --
+    # that's where you'll see it switch from a Planning column to live
+    # In Progress / Completed columns. Starting from the standalone
+    # planning page (an older/non-featured sprint) returns you there.
+    return redirect(back)
+
+
+@bp.route("/sprints/<int:sprint_id>/complete", methods=["POST"])
+@login_required
+def complete_sprint(sprint_id):
+    user = current_user()
+    sprint, board = get_sprint_or_404(sprint_id, user=user)
+    db.execute("UPDATE sprints SET status='completed', end_date=date('now') WHERE id=?", (sprint_id,))
+    db.log_history("sprint", sprint_id, sprint["name"], "completed", user["id"], board["group_id"])
+    return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
+
+
+@bp.route("/sprints/<int:sprint_id>/burndown.json")
+@login_required
+def burndown_json(sprint_id):
+    sprint, board = get_sprint_or_404(sprint_id)
+    return jsonify(stats.burndown_series(sprint))
+
+
+@bp.route("/sprints/<int:sprint_id>/effort.json")
+@login_required
+def effort_json(sprint_id):
+    sprint, board = get_sprint_or_404(sprint_id)
+    return jsonify(stats.effort_series(sprint))
