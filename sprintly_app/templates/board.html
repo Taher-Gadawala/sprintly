@@ -36,7 +36,7 @@
 
 <div class="scrumboard">
 
-  <!-- Column: Product backlog (fully working) -->
+  <!-- Column: Product backlog -->
   <div class="board-column">
     <div class="board-column-head">
       <h3>Product backlog</h3>
@@ -58,55 +58,237 @@
                 <input type="text" name="title" required>
               </div>
               <div class="field">
+                <label>Description</label>
+                <textarea name="description" rows="2"></textarea>
+              </div>
+              <div class="field">
                 <label>Priority</label>
                 <select name="priority">
-                  <option value="urgent">Urgent</option>
-                  <option value="high">High</option>
-                  <option value="medium" selected>Medium</option>
                   <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
                 </select>
               </div>
               <div class="field">
                 <label>Expected hours</label>
-                <input type="number" name="expected_hours" min="0" step="0.5" value="1">
+                <input type="number" name="expected_hours" min="0" step="0.5" value="0">
+              </div>
+              <div class="field">
+                <label>Expected delivery date</label>
+                <input type="date" name="expected_delivery_date">
               </div>
               <div class="field">
                 <label>Assignee</label>
                 <select name="assignee_id">
                   <option value="">Unassigned</option>
-                  {% for m in members %}
-                    <option value="{{ m['id'] }}">{{ m['name'] }}</option>
-                  {% endfor %}
+                  {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
                 </select>
               </div>
-              <button class="btn btn-primary btn-block btn-sm" type="submit">Add task</button>
+              <button class="btn btn-primary btn-block" type="submit">Add to backlog</button>
             </form>
           </div>
         </div>
       </details>
     </div>
     <div class="board-column-body">
+      {% set col_context = 'backlog' %}
       {% for t in backlog %}
         {% include "_backlog_task_card.html" %}
       {% else %}
-        <p class="hint">No tasks yet. Add one above.</p>
+        <p class="hint">Nothing in the backlog yet.</p>
       {% endfor %}
     </div>
   </div>
 
-  <!-- Placeholder: Sprint columns (Jonathan's part – not ready) -->
-  <div class="board-column" style="opacity:0.7">
+  <!-- Column: Sprint planning (or a call-to-action to start one) -->
+  {% if planning_sprint %}
+  <div class="board-column planning-column">
     <div class="board-column-head">
-      <h3>Sprint columns</h3>
+      <h3>{{ planning_sprint['name'] }} <span class="badge badge-status-planning">Planning</span></h3>
+      <span class="col-count">{{ planning_tasks|length }}</span>
+    </div>
+    <div class="board-column-actions">
+      <div class="board-column-meta">
+        <span>Scrum master: {{ planning_scrum_master['name'] if planning_scrum_master else 'Not set' }}</span>
+        <span>Target end: {{ planning_sprint['end_date'] or 'Not set' }}</span>
+        <span>Product owner: {{ planning_sprint['product_owner_email'] or 'Not set' }}</span>
+      </div>
+      <details class="disclosure">
+        <summary><span class="btn btn-outline btn-sm">Edit sprint details</span></summary>
+        <div class="modal-backdrop" onclick="if(event.target===this) this.closest('details').removeAttribute('open')">
+          <div class="modal-box card" style="max-width:320px">
+            <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
+            <form method="POST" action="{{ url_for('sprints.edit_sprint', sprint_id=planning_sprint['id']) }}">
+              <div class="field">
+                <label>Sprint name</label>
+                <input type="text" name="name" value="{{ planning_sprint['name'] }}" required>
+              </div>
+              <div class="field">
+                <label>Scrum master</label>
+                <select name="scrum_master_id">
+                  <option value="">None yet</option>
+                  {% for m in members %}
+                    <option value="{{ m['id'] }}" {{ 'selected' if planning_sprint['scrum_master_id']==m['id'] }}>{{ m['name'] }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label>Target end date</label>
+                <input type="date" name="end_date" value="{{ planning_sprint['end_date'] or '' }}">
+              </div>
+              <div class="field">
+                <label>Product owner / client email</label>
+                <input type="email" name="product_owner_email" value="{{ planning_sprint['product_owner_email'] or '' }}" placeholder="owner@client.com">
+              </div>
+              <button class="btn btn-primary btn-block btn-sm" type="submit">Save changes</button>
+            </form>
+          </div>
+        </div>
+      </details>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+        {% for m in planning_members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
+      </div>
+      <details class="disclosure">
+        <summary>+ Add team member</summary>
+        <form method="POST" action="{{ url_for('sprints.add_sprint_member', sprint_id=planning_sprint['id']) }}" style="display:flex;gap:6px;margin-top:6px">
+          <select name="user_id" style="width:auto">
+            {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-outline btn-sm" type="submit">Add</button>
+        </form>
+      </details>
+      <form method="POST" action="{{ url_for('sprints.start_sprint', sprint_id=planning_sprint['id']) }}" style="margin-top:8px"
+            onsubmit="return confirm('Start this sprint? The backlog snapshot will be locked in.');">
+        <button class="btn btn-primary btn-block btn-sm" type="submit">Start sprint &rarr;</button>
+      </form>
     </div>
     <div class="board-column-body">
-      <p class="hint" style="padding:1rem 0">
-        Sprint planning, In progress and Completed columns belong to Jonathan’s part and are not available in this demo yet.
-      </p>
+      {% set col_context = 'planning' %}
+      {% for t in planning_tasks %}
+        {% include "_backlog_task_card.html" %}
+      {% else %}
+        <p class="hint">Pull tasks in from the backlog.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="board-column add-sprint-column">
+    <details class="disclosure">
+      <summary class="add-column-trigger">+ Plan a sprint</summary>
+      <div class="modal-backdrop" onclick="if(event.target===this) this.closest('details').removeAttribute('open')">
+        <div class="modal-box card" style="max-width:320px">
+          <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
+          <form method="POST" action="{{ url_for('sprints.create_sprint', board_id=board['id']) }}">
+            <div class="field">
+              <label>Sprint name</label>
+              <input type="text" name="name" required placeholder="e.g. Sprint 1">
+            </div>
+            <div class="field">
+              <label>Scrum master</label>
+              <select name="scrum_master_id">
+                <option value="">None yet</option>
+                {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label>Target end date</label>
+              <input type="date" name="end_date">
+            </div>
+            <div class="field">
+              <label>Product owner / client email (invite)</label>
+              <input type="email" name="product_owner_email" placeholder="owner@client.com">
+            </div>
+            <div class="field">
+              <label>Team members participating</label>
+              <fieldset class="checkbox-list">
+                {% for m in members %}
+                  <label><input type="checkbox" name="member_ids" value="{{ m['id'] }}"> {{ m['name'] }}</label>
+                {% else %}
+                  <span class="hint">No group members yet.</span>
+                {% endfor %}
+              </fieldset>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Create sprint</button>
+          </form>
+        </div>
+      </div>
+    </details>
+  </div>
+  {% endif %}
+
+  <!-- Columns: In progress / Completed (only once a sprint is active) -->
+  {% if active_sprint %}
+  {% set sprint = active_sprint %}
+  {% set scrum_master = active_scrum_master %}
+  <div class="board-column">
+    <div class="board-column-head">
+      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-progress);display:inline-block"></span> In progress</h3>
+      <span class="col-count">{{ in_progress|length }}</span>
+    </div>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>
+    <div class="board-column-body">
+      {% for t in in_progress %}
+        {% include "_sprint_task_card.html" %}
+      {% else %}
+        <p class="hint">Nothing in progress.</p>
+      {% endfor %}
     </div>
   </div>
 
+  <div class="board-column">
+    <div class="board-column-head">
+      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-done);display:inline-block"></span> Completed</h3>
+      <span class="col-count">{{ completed|length }}</span>
+    </div>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%;background:var(--stage-done)"></div></div>
+    <div class="board-column-actions">
+      <form method="POST" action="{{ url_for('sprints.complete_sprint', sprint_id=active_sprint['id']) }}"
+            onsubmit="return confirm('Complete this sprint? The board will stop accepting stage changes.');">
+        <button class="btn btn-primary btn-block btn-sm" type="submit">Complete sprint</button>
+      </form>
+    </div>
+    <div class="board-column-body">
+      {% for t in completed %}
+        {% include "_sprint_task_card.html" %}
+      {% else %}
+        <p class="hint">Nothing completed yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
 </div>
+
+{% if active_sprint %}
+<div class="sprint-summary-bar">
+  <div>
+    <strong>{{ active_sprint['name'] }}</strong>
+    <span class="hint">
+      {{ pct_complete }}% complete &middot; {{ "%.1f"|format(total_logged) }}h logged of {{ active_sprint['planned_hours'] }}h planned
+      {% if active_sprint['end_date'] %}&middot; targeting {{ active_sprint['end_date'] }}{% endif %}
+    </span>
+  </div>
+  <a href="{{ url_for('sprints.view_sprint', sprint_id=active_sprint['id']) }}" class="btn btn-outline">View burndown &amp; forecast &rarr;</a>
+</div>
+{% endif %}
+
+{% if other_sprints %}
+<div class="section">
+  <h2 style="font-size:1.05rem">Other sprints</h2>
+  <div class="grid">
+    {% for s in other_sprints %}
+    <a href="{{ url_for('sprints.view_sprint', sprint_id=s['id']) }}" class="tile" style="text-decoration:none">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <h3>{{ s['name'] }}</h3>
+        <span class="badge badge-status-{{ s['status'] }}">{{ s['status'] }}</span>
+      </div>
+      {% if s['end_date'] %}<span class="hint">Target: {{ s['end_date'] }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 
 <p class="breadcrumb"><a href="{{ url_for('groups.view_group', group_id=board['group_id']) }}">&larr; Back to group</a></p>
 {% endblock %}
