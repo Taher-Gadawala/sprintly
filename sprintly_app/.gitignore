@@ -1,23 +1,37 @@
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*.egg-info/
+
+# Test / coverage output
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Virtual environments
 venv/
 env/
 .venv/
 
-# Flask / instance data
+# Flask / instance data (local databases must never be committed)
 instance/
 *.db
+*.sqlite
 *.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
 
-# Environment variables / secrets
+# Secrets (commit .env.example, never .env)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 
-# Editor/OS junk
+# Logs and local junk
+*.log
+.mypy_cache/
 .vscode/
 .idea/
 .DS_Store
