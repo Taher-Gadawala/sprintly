@@ -1,7 +1,10 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
 import database as db
-from auth import login_required, current_user, can_edit_task, get_board_or_404, get_task_or_404
+from auth import (
+    login_required, current_user, can_edit_task, can_change_status, is_assignee,
+    get_board_or_404, get_task_or_404,
+)
 from blueprints.boards import group_members
 
 bp = Blueprint("tasks", __name__)
@@ -141,6 +144,8 @@ def move_task(task_id):
     task, board = get_task_or_404(task_id, user=user)
     if task["sprint_id"] is None:
         abort(404)
+    if not can_change_status(user, task, board):
+        abort(403)                      # nobody else may move someone else's task
     sprint = _get_sprint_for_task(task)
     # Board-page kanban cards and the standalone sprint page both submit
     # this form, so send people back to wherever they came from rather
@@ -152,6 +157,9 @@ def move_task(task_id):
         return redirect(back)
     new_stage = "completed" if task["stage"] == "in_progress" else "in_progress"
     db.execute("UPDATE tasks SET stage=? WHERE id=?", (new_stage, task_id))
+    if not is_assignee(user, task):
+        # a manager/admin moved somebody else's task: keep a visible record
+        db.log_history("task", task_id, task["title"], f"{new_stage} (manager override)", user["id"], board["group_id"])
     return redirect(back)
 
 
