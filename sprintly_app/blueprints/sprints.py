@@ -142,6 +142,11 @@ def start_sprint(sprint_id):
     if not sprint["end_date"]:
         flash("Set a target end date before starting the sprint.", "error")
         return redirect(back)
+    unassigned = [t["title"] for t in tasks if not t["assignee_id"]]
+    if unassigned:
+        # A warning, not a block: but nobody except a manager can complete these.
+        flash(f"{len(unassigned)} task(s) have no assignee: " + ", ".join(unassigned)
+              + ". Only a manager can complete unassigned tasks.", "warning")
     planned = sum(t["expected_hours"] or 0 for t in tasks)
     db.execute(
         "UPDATE sprints SET status='active', start_date=date('now'), planned_hours=? WHERE id=?",

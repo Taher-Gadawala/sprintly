@@ -223,6 +223,7 @@ fieldset { border: none; padding: 0; margin: 0; }
 .flash { padding: 10px 14px; border-radius: 8px; font-size: .88rem; margin-bottom: 10px; }
 .flash-error { background: var(--danger-tint); color: var(--danger); }
 .flash-success { background: var(--success-tint); color: #1E7A4B; }
+.flash-warning { background: #FBEDD4; color: #96660E; }
 
 /* ---------- page header ---------- */
 .page-header { display: flex; align-items: center; justify-content: space-between; margin: 28px 0 20px; gap: 16px; flex-wrap: wrap; }
