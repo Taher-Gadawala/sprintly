@@ -484,3 +484,6 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
   .ticket-row { flex-wrap: wrap; }
   .board-column { width: 260px; flex-basis: 260px; max-height: none; }
 }
+
+/* ---------- overdue flag ---------- */
+.badge-overdue { color: #fff; background: var(--danger); margin: 2px 0 0; }

@@ -19,7 +19,7 @@
       <span class="ticket-title">{{ t['title'] }}</span>
       <span class="ticket-stage badge badge-{{ t['stage'] }}">{{ t['stage']|replace('_',' ') }}</span>
       <span class="ticket-meta">{{ t['board_name'] }} · {{ t['sprint_name'] }}</span>
-      {% if t['expected_delivery_date'] %}<span class="ticket-due">Due {{ t['expected_delivery_date'] }}</span>{% endif %}
+      {% if t['expected_delivery_date'] %}<span class="ticket-due">Due {{ t['expected_delivery_date'] }}</span>{% endif %}{% if is_overdue(t) %} <span class="badge badge-overdue">Overdue</span>{% endif %}
     </a>
     {% endfor %}
   </div>
@@ -37,7 +37,7 @@
       <span class="ticket-title">{{ t['title'] }}</span>
       <span class="badge badge-{{ t['priority'] }}">{{ t['priority'] }}</span>
       <span class="ticket-meta">{{ t['board_name'] }} · not yet in a sprint</span>
-      {% if t['expected_delivery_date'] %}<span class="ticket-due">Due {{ t['expected_delivery_date'] }}</span>{% endif %}
+      {% if t['expected_delivery_date'] %}<span class="ticket-due">Due {{ t['expected_delivery_date'] }}</span>{% endif %}{% if is_overdue(t) %} <span class="badge badge-overdue">Overdue</span>{% endif %}
     </a>
     {% endfor %}
   </div>
