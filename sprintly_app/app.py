@@ -9,6 +9,7 @@ except ImportError:
 
 from flask import Flask
 
+import csrf
 import database as db
 import timeutil
 from auth import current_user, sidebar_nav
@@ -34,6 +35,7 @@ def create_app(config=None):
     if config:
         app.config.update(config)
 
+    csrf.init_app(app)
     db.init_db()      # creates missing tables and applies pending migrations
 
     for module in (auth_routes, dashboard, groups, boards, tasks, sprints, team):
