@@ -41,6 +41,8 @@ def create_app(config=None):
     for module in (auth_routes, dashboard, groups, boards, tasks, sprints, team):
         app.register_blueprint(module.bp)
 
+    app.jinja_env.globals["is_overdue"] = timeutil.is_overdue     # {% if is_overdue(task) %}
+
     @app.context_processor
     def inject_globals():
         user = current_user()
