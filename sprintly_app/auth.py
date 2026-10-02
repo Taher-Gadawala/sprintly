@@ -10,6 +10,7 @@ minimal) plus the permission rules described in the product backlog:
 from functools import wraps
 from flask import session, redirect, url_for, abort, g
 import database as db
+import timeutil
 
 
 def current_user():
@@ -176,8 +177,8 @@ def workspace_stats(user):
         overdue = len(db.query(
             f"""SELECT id FROM tasks WHERE board_id IN ({bp}) AND deleted_at IS NULL
                 AND stage != 'completed' AND expected_delivery_date IS NOT NULL
-                AND expected_delivery_date < date('now')""",
-            board_ids,
+                AND expected_delivery_date < ?""",
+            board_ids + [timeutil.today_kl().isoformat()],     # KL calendar day, not UTC date('now')
         ))
     return {"groups": len(gids), "boards": len(board_ids), "active_sprints": active_sprints, "overdue_tasks": overdue}
 

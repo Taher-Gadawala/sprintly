@@ -8,6 +8,7 @@
     </div>
     <span class="badge badge-{{ t['priority'] }}">{{ t['priority'] }}</span>
   </div>
+  {% if is_overdue(t) %}<span class="badge badge-overdue">Overdue</span>{% endif %}
   <div class="meta">
     <span>Expected: {{ t['expected_hours'] or 0 }}h</span>
     <span>Logged: {{ "%.1f"|format(t['logged_hours']) }}h</span>

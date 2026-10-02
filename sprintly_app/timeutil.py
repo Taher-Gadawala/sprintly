@@ -39,3 +39,9 @@ def kl_day_end_utc(d):
     if isinstance(d, str):
         d = date.fromisoformat(d)
     return datetime.combine(d, time.max, tzinfo=KL).astimezone(timezone.utc)
+
+
+def is_overdue(task, today=None):
+    """A task is overdue when it has a due date before today (KL) and is not completed."""
+    due = task["expected_delivery_date"]
+    return bool(due) and task["stage"] != "completed" and due < (today or today_kl()).isoformat()
