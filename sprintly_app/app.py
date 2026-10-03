@@ -12,7 +12,7 @@ from flask import Flask
 import csrf
 import database as db
 import timeutil
-from auth import current_user, sidebar_nav
+from auth import can_create_task, can_edit_task, current_user, sidebar_nav
 from blueprints import auth_routes, dashboard, groups, boards, tasks, sprints, team
 
 
@@ -41,6 +41,8 @@ def create_app(config=None):
     for module in (auth_routes, dashboard, groups, boards, tasks, sprints, team):
         app.register_blueprint(module.bp)
 
+    app.jinja_env.globals["can_edit_task"] = can_edit_task       # templates ask the SAME function as the routes
+    app.jinja_env.globals["can_create_task"] = can_create_task
     app.jinja_env.globals["is_overdue"] = timeutil.is_overdue     # {% if is_overdue(task) %}
 
     @app.context_processor

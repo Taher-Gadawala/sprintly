@@ -3,7 +3,7 @@ from flask import Blueprint, request, render_template, redirect, url_for, flash,
 import database as db
 import validators
 from auth import (
-    login_required, current_user, can_edit_task, can_change_status, can_run_sprint, is_assignee,
+    login_required, current_user, can_create_task, can_edit_task, can_change_status, can_run_sprint, is_assignee,
     get_board_or_404, get_task_or_404,
 )
 from blueprints.boards import group_members
@@ -16,6 +16,8 @@ bp = Blueprint("tasks", __name__)
 def create_task(board_id):
     user = current_user()
     board = get_board_or_404(board_id, user=user)
+    if not can_create_task(user, board):
+        abort(403)                                    # view-only members cannot add tasks
     title = request.form.get("title", "").strip()
     if not title:
         flash("Task title is required.", "error")
