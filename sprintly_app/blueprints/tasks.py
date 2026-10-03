@@ -3,7 +3,7 @@ from flask import Blueprint, request, render_template, redirect, url_for, flash,
 import database as db
 import validators
 from auth import (
-    login_required, current_user, can_edit_task, can_change_status, is_assignee,
+    login_required, current_user, can_edit_task, can_change_status, can_run_sprint, is_assignee,
     get_board_or_404, get_task_or_404,
 )
 from blueprints.boards import group_members
@@ -121,6 +121,8 @@ def assign_task_to_sprint(task_id):
     if sprint is None or sprint["status"] != "planning":
         flash("Tasks can only be added to a sprint while it's in planning.", "error")
         return redirect(url_for("boards.view_board", board_id=task["board_id"]))
+    if sprint["board_id"] != task["board_id"] or not can_run_sprint(user, sprint, board):
+        abort(403)                                   # sprint planning: Scrum Master / manager only
     db.execute("UPDATE tasks SET sprint_id=? WHERE id=?", (sprint_id, task_id))
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
@@ -134,6 +136,8 @@ def remove_from_sprint(task_id):
     if sprint is None or sprint["status"] != "planning":
         flash("Tasks can only be sent back to the backlog while their sprint is in planning.", "error")
         return redirect(url_for("boards.view_board", board_id=task["board_id"]))
+    if not can_run_sprint(user, sprint, board):
+        abort(403)
     db.execute("UPDATE tasks SET sprint_id=NULL WHERE id=?", (task_id,))
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint["id"]))
 

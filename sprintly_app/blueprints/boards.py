@@ -139,7 +139,7 @@ def _current_sprint_context(board_id):
 @bp.route("/boards/<int:board_id>/edit", methods=["POST"])
 @login_required
 def edit_board(board_id):
-    board = get_board_or_404(board_id)
+    board = get_board_or_404(board_id, require_manage=True)
     name = request.form.get("name", "").strip()
     if name:
         db.execute("UPDATE boards SET name=? WHERE id=?", (name, board_id))
@@ -150,7 +150,7 @@ def edit_board(board_id):
 @bp.route("/boards/<int:board_id>/regenerate_tag", methods=["POST"])
 @login_required
 def regenerate_tag(board_id):
-    board = get_board_or_404(board_id)
+    board = get_board_or_404(board_id, require_manage=True)
     tag = generate_tag(board["name"])
     db.execute("UPDATE boards SET tag=? WHERE id=?", (tag, board_id))
     return redirect(url_for("boards.view_board", board_id=board_id))
