@@ -65,7 +65,10 @@ def view_board(board_id):
     return render_template(
         "board.html", board=board, backlog=backlog, sort=sort, members=members,
         can_manage=can_manage_group(user, board["group_id"]),
-        can_run_planning=can_run_planning, can_run_active=can_run_active, **ctx,
+        can_run_planning=can_run_planning, can_run_active=can_run_active,
+        permissions={r["user_id"]: ("edit" if r["can_edit"] else "view")
+                     for r in db.query("SELECT * FROM board_permissions WHERE board_id=?", (board_id,))},
+        **ctx,
     )
 
 
@@ -157,6 +160,26 @@ def regenerate_tag(board_id):
     board = get_board_or_404(board_id, require_manage=True)
     tag = generate_tag(board["name"])
     db.execute("UPDATE boards SET tag=? WHERE id=?", (tag, board_id))
+    return redirect(url_for("boards.view_board", board_id=board_id))
+
+
+@bp.route("/boards/<int:board_id>/permissions", methods=["POST"])
+@login_required
+def save_permissions(board_id):
+    """Manager sets, per teammate: default / can edit any task / view only."""
+    user = current_user()
+    board = get_board_or_404(board_id, require_manage=True)
+    for m in group_members(board["group_id"]):          # only people in this group; forged ids are ignored
+        choice = request.form.get(f"perm_{m['id']}", "default")
+        if choice == "default":
+            db.execute("DELETE FROM board_permissions WHERE board_id=? AND user_id=?", (board_id, m["id"]))
+        elif choice in ("edit", "view"):
+            db.execute(
+                "INSERT OR REPLACE INTO board_permissions (board_id, user_id, can_edit) VALUES (?, ?, ?)",
+                (board_id, m["id"], 1 if choice == "edit" else 0),
+            )
+    db.log_history("board", board_id, board["name"], "permissions updated", user["id"], board["group_id"])
+    flash("Permissions saved.", "success")
     return redirect(url_for("boards.view_board", board_id=board_id))
 
 
