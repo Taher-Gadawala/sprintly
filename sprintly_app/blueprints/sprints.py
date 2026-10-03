@@ -81,12 +81,13 @@ def view_sprint(sprint_id):
            WHERE t.sprint_id=? AND t.deleted_at IS NULL""",
         (sprint_id,),
     )
+    todo = [t for t in tasks if t["stage"] == "todo"]
     in_progress = [t for t in tasks if t["stage"] == "in_progress"]
     completed = [t for t in tasks if t["stage"] == "completed"]
     total_logged = sum(t["logged_hours"] for t in tasks)
     pct_complete = round(100 * len(completed) / len(tasks)) if tasks else 0
     return render_template(
-        "sprint_active.html", sprint=sprint, board=board, in_progress=in_progress, completed=completed,
+        "sprint_active.html", sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
         members=members, scrum_master=scrum_master, total_logged=total_logged,
         can_manage=can_manage, pct_complete=pct_complete, task_count=len(tasks),
     )

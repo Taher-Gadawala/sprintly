@@ -67,11 +67,20 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       {% for m in members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
     </div>
-    <p class="chart-note">{{ task_count }} task{{ 's' if task_count != 1 }} total &middot; {{ in_progress|length }} in progress &middot; {{ completed|length }} completed</p>
+    <p class="chart-note">{{ task_count }} task{{ 's' if task_count != 1 }} total &middot; {{ todo|length }} to do &middot; {{ in_progress|length }} in progress &middot; {{ completed|length }} completed</p>
   </div>
 </div>
 
 <div class="kanban">
+  <div class="kanban-col todo">
+    <h3><span class="dot"></span> To Do ({{ todo|length }})</h3>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%"></div></div>
+    {% for t in todo %}
+      {% include "_sprint_task_card.html" %}
+    {% else %}
+      <p class="hint">Nothing waiting to start.</p>
+    {% endfor %}
+  </div>
   <div class="kanban-col in_progress">
     <h3><span class="dot"></span> In progress ({{ in_progress|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>

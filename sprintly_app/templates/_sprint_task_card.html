@@ -19,11 +19,15 @@
     {% set can_move = can_manage or t['assignee_id'] == current_user['id'] %}
     {% if sprint['status'] == 'active' %}
       {% if can_move %}
+      {% if t['stage'] == 'todo' %}{% set moves = [('in_progress', 'Start')] %}
+      {% elif t['stage'] == 'in_progress' %}{% set moves = [('completed', 'Mark completed'), ('todo', 'Back to To Do')] %}
+      {% else %}{% set moves = [('in_progress', 'Reopen')] %}{% endif %}
+      {% for target, label in moves %}
       <form method="POST" action="{{ url_for('tasks.move_task', task_id=t['id']) }}" class="inline-form">
-        <button class="btn btn-outline btn-sm" type="submit">
-          {{ 'Mark completed' if t['stage'] == 'in_progress' else 'Reopen' }}
-        </button>
+        <input type="hidden" name="to" value="{{ target }}">
+        <button class="btn btn-outline btn-sm" type="submit">{{ label }}</button>
       </form>
+      {% endfor %}
       {% else %}
       <span class="hint" title="Only the assignee or a manager can change this task's status">Assignee only</span>
       {% endif %}
