@@ -33,14 +33,16 @@
       {% endif %}
     {% endif %}
 
+    {% if sprint['status'] == 'active' and t['assignee_id'] == current_user['id'] and t['stage'] != 'completed' %}
     <details class="disclosure" style="display:inline-block">
       <summary><span class="btn btn-outline btn-sm">Log time</span></summary>
       <form method="POST" action="{{ url_for('tasks.log_time', task_id=t['id']) }}" style="display:flex;gap:6px;margin-top:8px">
-        <input type="number" name="hours" step="0.25" min="0" placeholder="Hours" required style="width:80px">
-        <input type="text" name="note" placeholder="Note (optional)">
+        <input type="number" name="hours" step="0.25" min="0.25" max="24" placeholder="Hours" required style="width:80px">
+        <input type="text" name="note" placeholder="Note (optional)" maxlength="500">
         <button class="btn btn-primary btn-sm" type="submit">Add</button>
       </form>
     </details>
+    {% endif %}
 
     {% if can_edit %}
     <details class="disclosure" style="display:inline-block">
