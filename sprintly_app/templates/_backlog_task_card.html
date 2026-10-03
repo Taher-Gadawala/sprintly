@@ -16,12 +16,12 @@
   </div>
 
   <div class="actions">
-    {% if col_context == 'backlog' and planning_sprint %}
+    {% if col_context == 'backlog' and planning_sprint and can_run_planning %}
     <form method="POST" action="{{ url_for('tasks.assign_task_to_sprint', task_id=t['id']) }}" class="inline-form">
       <input type="hidden" name="sprint_id" value="{{ planning_sprint['id'] }}">
       <button class="btn btn-outline btn-sm" type="submit">Add to sprint &rarr;</button>
     </form>
-    {% elif col_context == 'planning' %}
+    {% elif col_context == 'planning' and can_run_planning %}
     <form method="POST" action="{{ url_for('tasks.remove_from_sprint', task_id=t['id']) }}" class="inline-form">
       <button class="btn btn-outline btn-sm" type="submit">&larr; Backlog</button>
     </form>

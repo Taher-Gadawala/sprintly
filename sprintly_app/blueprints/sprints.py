@@ -105,7 +105,8 @@ def view_sprint(sprint_id):
     return render_template(
         "sprint_active.html", sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
         members=members, scrum_master=scrum_master, total_logged=total_logged,
-        can_manage=can_manage, pct_complete=pct_complete, task_count=len(tasks),
+        can_manage=can_manage, can_run=can_run_sprint(user, sprint, board),
+        pct_complete=pct_complete, task_count=len(tasks),
     )
 
 

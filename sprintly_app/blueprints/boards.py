@@ -3,7 +3,7 @@ import string
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
 import database as db
-from auth import login_required, current_user, can_view_group, can_manage_group, get_board_or_404
+from auth import login_required, current_user, can_view_group, can_manage_group, can_run_sprint, get_board_or_404
 
 bp = Blueprint("boards", __name__)
 
@@ -58,10 +58,14 @@ def view_board(board_id):
     )
     members = group_members(board["group_id"])
     ctx = _current_sprint_context(board_id)
+    # What THIS user may do to the sprints on the page (templates hide the rest)
+    can_run_planning = bool(ctx["planning_sprint"]) and can_run_sprint(user, ctx["planning_sprint"], board)
+    can_run_active = bool(ctx["active_sprint"]) and can_run_sprint(user, ctx["active_sprint"], board)
 
     return render_template(
         "board.html", board=board, backlog=backlog, sort=sort, members=members,
-        can_manage=can_manage_group(user, board["group_id"]), **ctx,
+        can_manage=can_manage_group(user, board["group_id"]),
+        can_run_planning=can_run_planning, can_run_active=can_run_active, **ctx,
     )
 
 
