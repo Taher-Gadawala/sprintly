@@ -83,6 +83,16 @@ def can_edit_task(user, task, sprint=None):
     return False
 
 
+def can_run_sprint(user, sprint, board):
+    """Plan, start or complete a sprint: that sprint's Scrum Master, or a
+    manager/admin of the board's group. Plain members get a 403."""
+    if user["role"] == "admin":
+        return True
+    if sprint["scrum_master_id"] and sprint["scrum_master_id"] == user["id"]:
+        return True
+    return can_manage_group(user, board["group_id"])
+
+
 def is_assignee(user, task):
     return task["assignee_id"] is not None and task["assignee_id"] == user["id"]
 
