@@ -2,10 +2,22 @@ from flask import Blueprint, request, render_template, redirect, url_for, flash,
 
 import database as db
 import stats
-from auth import login_required, current_user, can_manage_group, get_board_or_404, get_sprint_or_404
+import timeutil
+from auth import login_required, current_user, can_manage_group, can_run_sprint, get_board_or_404, get_sprint_or_404
 from blueprints.boards import group_members
 
 bp = Blueprint("sprints", __name__)
+
+
+def _valid_scrum_master(board, raw_id):
+    """None is fine (can be set later). Otherwise the Scrum Master must be a
+    developer in THIS board's group -- a forged id gets a 400."""
+    if not raw_id:
+        return None
+    allowed = {m["id"] for m in group_members(board["group_id"])}
+    if not str(raw_id).isdigit() or int(raw_id) not in allowed:
+        abort(400)
+    return int(raw_id)
 
 
 @bp.route("/boards/<int:board_id>/sprints", methods=["POST"])
@@ -13,11 +25,13 @@ bp = Blueprint("sprints", __name__)
 def create_sprint(board_id):
     user = current_user()
     board = get_board_or_404(board_id, user=user)
+    if not can_manage_group(user, board["group_id"]):
+        abort(403)                                   # only managers/admins plan sprints
     name = request.form.get("name", "").strip()
     if not name:
         flash("Sprint name is required.", "error")
         return redirect(url_for("boards.view_board", board_id=board_id))
-    scrum_master_id = request.form.get("scrum_master_id") or None
+    scrum_master_id = _valid_scrum_master(board, request.form.get("scrum_master_id"))
     product_owner_email = request.form.get("product_owner_email", "").strip() or None
     end_date = request.form.get("end_date") or None
     sid = db.execute(
@@ -25,8 +39,10 @@ def create_sprint(board_id):
            VALUES (?, ?, ?, ?, ?)""",
         (board_id, name, scrum_master_id, product_owner_email, end_date),
     )
+    allowed = {m["id"] for m in group_members(board["group_id"])}
     for uid in request.form.getlist("member_ids"):
-        db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sid, uid))
+        if uid.isdigit() and int(uid) in allowed:      # ignore ids from outside the group
+            db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sid, int(uid)))
     db.log_history("sprint", sid, name, "created", user["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sid))
 
@@ -89,7 +105,8 @@ def view_sprint(sprint_id):
     return render_template(
         "sprint_active.html", sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
         members=members, scrum_master=scrum_master, total_logged=total_logged,
-        can_manage=can_manage, pct_complete=pct_complete, task_count=len(tasks),
+        can_manage=can_manage, can_run=can_run_sprint(user, sprint, board),
+        pct_complete=pct_complete, task_count=len(tasks),
     )
 
 
@@ -97,11 +114,13 @@ def view_sprint(sprint_id):
 @login_required
 def add_sprint_member(sprint_id):
     sprint, board = get_sprint_or_404(sprint_id)
+    if not can_manage_group(current_user(), board["group_id"]):
+        abort(403)
     if sprint["status"] != "planning":
         abort(404)
     uid = request.form.get("user_id")
-    if uid:
-        db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sprint_id, uid))
+    if uid and uid.isdigit() and int(uid) in {m["id"] for m in group_members(board["group_id"])}:
+        db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sprint_id, int(uid)))
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
 
@@ -115,11 +134,13 @@ def edit_sprint(sprint_id):
     user = current_user()
     sprint, board = get_sprint_or_404(sprint_id, user=user)
     back = request.referrer or url_for("boards.view_board", board_id=board["id"])
+    if not can_manage_group(user, board["group_id"]):
+        abort(403)
     if sprint["status"] != "planning":
         flash("Sprint details can only be edited while it's in planning.", "error")
         return redirect(back)
     name = request.form.get("name", "").strip() or sprint["name"]
-    scrum_master_id = request.form.get("scrum_master_id") or None
+    scrum_master_id = _valid_scrum_master(board, request.form.get("scrum_master_id"))
     end_date = request.form.get("end_date") or None
     product_owner_email = request.form.get("product_owner_email", "").strip() or None
     db.execute(
@@ -136,6 +157,14 @@ def start_sprint(sprint_id):
     user = current_user()
     sprint, board = get_sprint_or_404(sprint_id, user=user)
     back = request.referrer or url_for("boards.view_board", board_id=board["id"])
+    if not can_run_sprint(user, sprint, board):
+        abort(403)
+    if sprint["status"] != "planning":
+        flash("This sprint has already been started.", "error")      # never reset an active sprint
+        return redirect(back)
+    if not sprint["scrum_master_id"]:
+        flash("Assign a Scrum Master before starting the sprint.", "error")
+        return redirect(back)
     tasks = db.query("SELECT * FROM tasks WHERE sprint_id=? AND deleted_at IS NULL", (sprint_id,))
     if not tasks:
         flash("Add at least one task to the sprint before starting it.", "error")
@@ -150,8 +179,8 @@ def start_sprint(sprint_id):
               + ". Only a manager can complete unassigned tasks.", "warning")
     planned = sum(t["expected_hours"] or 0 for t in tasks)
     db.execute(
-        "UPDATE sprints SET status='active', start_date=date('now'), planned_hours=? WHERE id=?",
-        (planned, sprint_id),
+        "UPDATE sprints SET status='active', start_date=?, started_at=datetime('now'), planned_hours=? WHERE id=?",
+        (timeutil.today_kl().isoformat(), planned, sprint_id),
     )
     db.log_history("sprint", sprint_id, sprint["name"], "started", user["id"], board["group_id"])
     # Starting a sprint from the board page should keep you on the board --
@@ -166,7 +195,14 @@ def start_sprint(sprint_id):
 def complete_sprint(sprint_id):
     user = current_user()
     sprint, board = get_sprint_or_404(sprint_id, user=user)
-    db.execute("UPDATE sprints SET status='completed', end_date=date('now') WHERE id=?", (sprint_id,))
+    if not can_run_sprint(user, sprint, board):
+        abort(403)
+    if sprint["status"] != "active":
+        flash("Only an active sprint can be completed.", "error")
+        return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
+    # completed_at records WHEN it finished; end_date stays the original target
+    # so the ideal burndown line is not rewritten after the fact.
+    db.execute("UPDATE sprints SET status='completed', completed_at=datetime('now') WHERE id=?", (sprint_id,))
     db.log_history("sprint", sprint_id, sprint["name"], "completed", user["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 

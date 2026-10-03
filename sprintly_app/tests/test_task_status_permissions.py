@@ -47,7 +47,7 @@ def test_button_hidden_for_non_assignee(world, login, make_sprint, make_task):
 
 
 def test_starting_sprint_warns_about_unassigned_tasks(world, login, make_sprint, make_task):
-    sprint = make_sprint(status="planning", end_date=future(7))
+    sprint = make_sprint(status="planning", end_date=future(7), scrum_master=world["m1"])
     make_task("Has owner", assignee=world["m1"], sprint_id=sprint)
     make_task("Orphan task", assignee=None, sprint_id=sprint)
     page = login("manager@demo.com").post(f"/sprints/{sprint}/start", follow_redirects=True).get_data(as_text=True)

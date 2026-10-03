@@ -23,7 +23,7 @@
       <h1>{{ sprint['name'] }} <span class="badge badge-status-{{ sprint['status'] }}">{{ sprint['status'] }}</span></h1>
     </div>
   </div>
-  {% if sprint['status'] == 'active' %}
+  {% if sprint['status'] == 'active' and can_run %}
   <form method="POST" action="{{ url_for('sprints.complete_sprint', sprint_id=sprint['id']) }}"
         onsubmit="return confirm('Complete this sprint? The active board will stop accepting stage changes.');">
     <button class="btn btn-primary" type="submit">Complete sprint</button>

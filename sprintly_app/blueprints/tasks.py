@@ -1,8 +1,9 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
 import database as db
+import validators
 from auth import (
-    login_required, current_user, can_edit_task, can_change_status, is_assignee,
+    login_required, current_user, can_create_task, can_edit_task, can_change_status, can_run_sprint, is_assignee,
     get_board_or_404, get_task_or_404,
 )
 from blueprints.boards import group_members
@@ -15,6 +16,8 @@ bp = Blueprint("tasks", __name__)
 def create_task(board_id):
     user = current_user()
     board = get_board_or_404(board_id, user=user)
+    if not can_create_task(user, board):
+        abort(403)                                    # view-only members cannot add tasks
     title = request.form.get("title", "").strip()
     if not title:
         flash("Task title is required.", "error")
@@ -120,6 +123,8 @@ def assign_task_to_sprint(task_id):
     if sprint is None or sprint["status"] != "planning":
         flash("Tasks can only be added to a sprint while it's in planning.", "error")
         return redirect(url_for("boards.view_board", board_id=task["board_id"]))
+    if sprint["board_id"] != task["board_id"] or not can_run_sprint(user, sprint, board):
+        abort(403)                                   # sprint planning: Scrum Master / manager only
     db.execute("UPDATE tasks SET sprint_id=? WHERE id=?", (sprint_id, task_id))
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
@@ -133,6 +138,8 @@ def remove_from_sprint(task_id):
     if sprint is None or sprint["status"] != "planning":
         flash("Tasks can only be sent back to the backlog while their sprint is in planning.", "error")
         return redirect(url_for("boards.view_board", board_id=task["board_id"]))
+    if not can_run_sprint(user, sprint, board):
+        abort(403)
     db.execute("UPDATE tasks SET sprint_id=NULL WHERE id=?", (task_id,))
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint["id"]))
 
@@ -184,14 +191,27 @@ def log_time(task_id):
     user = current_user()
     task, board = get_task_or_404(task_id, user=user)
     back = request.referrer or url_for("boards.view_board", board_id=task["board_id"])
-    try:
-        hours = float(request.form.get("hours"))
-    except (TypeError, ValueError):
-        flash("Enter a valid number of hours.", "error")
+
+    # You can only log time on your own task (managers cannot log for others:
+    # logged effort has to be trustworthy for the charts).
+    if not is_assignee(user, task):
+        abort(403)
+    sprint = _get_sprint_for_task(task)
+    if sprint is None or sprint["status"] != "active":
+        flash("Time can only be logged on tasks in an active sprint.", "error")
         return redirect(back)
-    note = request.form.get("note", "").strip()
+    if task["stage"] == "completed":
+        flash("This task is completed. Reopen it before logging more time.", "error")
+        return redirect(back)
+    try:
+        hours = validators.parse_hours(request.form.get("hours"))
+    except ValueError as err:
+        flash(str(err), "error")
+        return redirect(back)
+
+    note = request.form.get("note", "").strip()[:500]
     db.execute(
-        "INSERT INTO time_logs (task_id, user_id, hours, note) VALUES (?, ?, ?, ?)",
-        (task_id, user["id"], hours, note),
+        "INSERT INTO time_logs (task_id, user_id, hours, note, sprint_id) VALUES (?, ?, ?, ?, ?)",
+        (task_id, user["id"], hours, note, task["sprint_id"]),
     )
     return redirect(back)
