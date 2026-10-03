@@ -35,12 +35,20 @@
           <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
           <form method="POST" action="{{ url_for('tasks.edit_task', task_id=t['id']) }}">
             <div class="field"><label>Title</label><input type="text" name="title" value="{{ t['title'] }}"></div>
+            <div class="field"><label>Description</label><textarea name="description" rows="3">{{ t['description'] or '' }}</textarea></div>
             <div class="field">
               <label>Priority</label>
               <select name="priority">
                 {% for p in ['low','medium','high','urgent'] %}
                   <option value="{{ p }}" {{ 'selected' if t['priority']==p }}>{{ p|capitalize }}</option>
                 {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label>Assignee</label>
+              <select name="assignee_id">
+                <option value="">Unassigned</option>
+                {% for m in members %}<option value="{{ m['id'] }}" {{ 'selected' if t['assignee_id']==m['id'] }}>{{ m['name'] }}</option>{% endfor %}
               </select>
             </div>
             <div class="field"><label>Expected hours</label><input type="number" step="0.5" name="expected_hours" value="{{ t['expected_hours'] }}"></div>

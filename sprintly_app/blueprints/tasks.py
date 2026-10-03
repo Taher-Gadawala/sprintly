@@ -1,7 +1,11 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
 import database as db
-from auth import login_required, current_user, can_edit_task, get_board_or_404, get_task_or_404
+from auth import (
+    login_required, current_user, can_edit_task, can_change_status, is_assignee,
+    get_board_or_404, get_task_or_404,
+)
+from blueprints.boards import group_members
 
 bp = Blueprint("tasks", __name__)
 
@@ -37,6 +41,9 @@ def _get_sprint_for_task(task):
     return db.query("SELECT * FROM sprints WHERE id=?", (task["sprint_id"],), one=True)
 
 
+VALID_PRIORITIES = ("low", "medium", "high", "urgent")
+
+
 @bp.route("/tasks/<int:task_id>/edit", methods=["POST"])
 @login_required
 def edit_task(task_id):
@@ -45,19 +52,48 @@ def edit_task(task_id):
     sprint = _get_sprint_for_task(task)
     if not can_edit_task(user, task, sprint):
         abort(403)
-    title = request.form.get("title", "").strip() or task["title"]
-    description = request.form.get("description", "").strip()
-    priority = request.form.get("priority", task["priority"])
-    expected_hours = float(request.form.get("expected_hours") or task["expected_hours"] or 0)
-    expected_delivery_date = request.form.get("expected_delivery_date") or task["expected_delivery_date"]
-    assignee_id = request.form.get("assignee_id") or None
+    form = request.form
+    back = request.referrer or url_for("boards.view_board", board_id=task["board_id"])
+
+    # Rule: a field is only changed if the form actually SENT it. The old code
+    # read every field and saved "" for the ones the form did not contain,
+    # which wiped the description and the assignee on every edit (FS2101-173).
+    title = form.get("title", "").strip() or task["title"]
+    description = form.get("description", "").strip() if "description" in form else task["description"]
+    priority = form.get("priority", task["priority"])
+    if priority not in VALID_PRIORITIES:
+        priority = task["priority"]
+
+    expected_hours = task["expected_hours"]
+    if form.get("expected_hours", "") != "":
+        try:
+            expected_hours = float(form["expected_hours"])
+        except ValueError:
+            expected_hours = -1
+        if not 0 <= expected_hours < 1000:
+            flash("Expected hours must be a number between 0 and 1000.", "error")
+            return redirect(back)
+
+    expected_delivery_date = form.get("expected_delivery_date") or task["expected_delivery_date"]
+
+    assignee_id = task["assignee_id"]
+    if "assignee_id" in form:
+        raw = form.get("assignee_id", "")
+        if raw == "":
+            assignee_id = None                      # explicitly "Unassigned"
+        else:
+            allowed = {m["id"] for m in group_members(board["group_id"])}
+            if not raw.isdigit() or int(raw) not in allowed:
+                abort(400)                          # forged id / someone from another group
+            assignee_id = int(raw)
+
     db.execute(
         """UPDATE tasks SET title=?, description=?, priority=?, expected_hours=?,
            expected_delivery_date=?, assignee_id=? WHERE id=?""",
         (title, description, priority, expected_hours, expected_delivery_date, assignee_id, task_id),
     )
     db.log_history("task", task_id, title, "updated", user["id"], board["group_id"])
-    return redirect(request.referrer or url_for("boards.view_board", board_id=task["board_id"]))
+    return redirect(back)
 
 
 @bp.route("/tasks/<int:task_id>/delete", methods=["POST"])
@@ -108,6 +144,8 @@ def move_task(task_id):
     task, board = get_task_or_404(task_id, user=user)
     if task["sprint_id"] is None:
         abort(404)
+    if not can_change_status(user, task, board):
+        abort(403)                      # nobody else may move someone else's task
     sprint = _get_sprint_for_task(task)
     # Board-page kanban cards and the standalone sprint page both submit
     # this form, so send people back to wherever they came from rather
@@ -119,6 +157,9 @@ def move_task(task_id):
         return redirect(back)
     new_stage = "completed" if task["stage"] == "in_progress" else "in_progress"
     db.execute("UPDATE tasks SET stage=? WHERE id=?", (new_stage, task_id))
+    if not is_assignee(user, task):
+        # a manager/admin moved somebody else's task: keep a visible record
+        db.log_history("task", task_id, task["title"], f"{new_stage} (manager override)", user["id"], board["group_id"])
     return redirect(back)
 
 

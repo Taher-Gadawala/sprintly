@@ -83,6 +83,17 @@ def can_edit_task(user, task, sprint=None):
     return False
 
 
+def is_assignee(user, task):
+    return task["assignee_id"] is not None and task["assignee_id"] == user["id"]
+
+
+def can_change_status(user, task, board):
+    """Start / complete / reopen a task: only its assignee, or a manager/admin
+    of the board's group (an override that gets written to the history log).
+    An unassigned task can therefore only be moved by a manager."""
+    return is_assignee(user, task) or can_manage_group(user, board["group_id"])
+
+
 # ---------------------------------------------------------------------
 # Fetch-and-authorize helpers. Every route was re-writing "look this row
 # up, 404 if missing, 403 if not permitted" by hand; centralizing it here
