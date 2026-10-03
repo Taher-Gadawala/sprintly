@@ -137,6 +137,16 @@ def remove_from_sprint(task_id):
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint["id"]))
 
 
+# A task walks To Do -> In progress -> Completed. It can step back one stage
+# (e.g. reopen a finished task) but cannot skip from To Do straight to Completed.
+ALLOWED_MOVES = {
+    ("todo", "in_progress"),
+    ("in_progress", "todo"),
+    ("in_progress", "completed"),
+    ("completed", "in_progress"),
+}
+
+
 @bp.route("/tasks/<int:task_id>/move", methods=["POST"])
 @login_required
 def move_task(task_id):
@@ -148,15 +158,20 @@ def move_task(task_id):
         abort(403)                      # nobody else may move someone else's task
     sprint = _get_sprint_for_task(task)
     # Board-page kanban cards and the standalone sprint page both submit
-    # this form, so send people back to wherever they came from rather
-    # than a fixed destination -- that keeps board-page actions on the
-    # board, and sprint-page actions on the sprint page.
+    # this form, so send people back to wherever they came from.
     back = request.referrer or url_for("boards.view_board", board_id=task["board_id"])
     if sprint["status"] != "active":
         flash("Tasks can only move stages while the sprint is active.", "error")
         return redirect(back)
-    new_stage = "completed" if task["stage"] == "in_progress" else "in_progress"
-    db.execute("UPDATE tasks SET stage=? WHERE id=?", (new_stage, task_id))
+    new_stage = request.form.get("to", "")
+    if (task["stage"], new_stage) not in ALLOWED_MOVES:
+        flash("That move is not allowed. Tasks go To Do, then In progress, then Completed.", "error")
+        return redirect(back)
+    # completed_at feeds the burndown chart (FS2101-156): set when finished, cleared on reopen
+    db.execute(
+        "UPDATE tasks SET stage=?, completed_at=CASE WHEN ?='completed' THEN datetime('now') END WHERE id=?",
+        (new_stage, new_stage, task_id),
+    )
     if not is_assignee(user, task):
         # a manager/admin moved somebody else's task: keep a visible record
         db.log_history("task", task_id, task["title"], f"{new_stage} (manager override)", user["id"], board["group_id"])
