@@ -7,6 +7,8 @@
     <h1>{{ board['name'] }}</h1>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
+    {% if can_manage %}
+    {% include "_board_permissions.html" %}
     <details class="disclosure">
       <summary><span class="btn btn-outline">Edit board</span></summary>
       <div class="modal-backdrop" onclick="if(event.target===this) this.closest('details').removeAttribute('open')">
@@ -25,7 +27,6 @@
     <form method="POST" action="{{ url_for('boards.regenerate_tag', board_id=board['id']) }}" class="inline-form">
       <button class="btn btn-outline" type="submit">Regenerate tag</button>
     </form>
-    {% if can_manage %}
     <form method="POST" action="{{ url_for('boards.delete_board', board_id=board['id']) }}" class="inline-form"
           onsubmit="return confirm('Delete this board? This cannot be undone from here.');">
       <button class="btn btn-danger" type="submit">Delete board</button>
@@ -47,6 +48,7 @@
         <a href="?sort=priority" class="{{ 'active' if sort=='priority' }}">Priority</a>
         <a href="?sort=recent" class="{{ 'active' if sort=='recent' }}">Recent</a>
       </div>
+      {% if can_create_task(current_user, board) %}
       <details class="disclosure">
         <summary><span class="btn btn-outline btn-sm btn-block">+ Add task</span></summary>
         <div class="modal-backdrop" onclick="if(event.target===this) this.closest('details').removeAttribute('open')">
@@ -90,6 +92,7 @@
           </div>
         </div>
       </details>
+      {% endif %}
     </div>
     <div class="board-column-body">
       {% set col_context = 'backlog' %}

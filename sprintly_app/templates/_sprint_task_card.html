@@ -1,4 +1,4 @@
-{% set can_edit = can_manage or (current_user['id'] == t['created_by']) or (scrum_master and scrum_master['id'] == current_user['id']) %}
+{% set can_edit = can_edit_task(current_user, t, sprint) %}
 <div class="task-card priority-{{ t['priority'] }}">
   <div class="task-top">
     <div>

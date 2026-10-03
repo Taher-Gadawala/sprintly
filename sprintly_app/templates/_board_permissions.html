@@ -1,0 +1,32 @@
+<details class="disclosure">
+  <summary><span class="btn btn-outline">Permissions</span></summary>
+  <div class="modal-backdrop" onclick="if(event.target===this) this.closest('details').removeAttribute('open')">
+    <div class="modal-box card" style="max-width:460px">
+      <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
+      <h3>Who can create, edit and delete tasks?</h3>
+      <p class="hint">Default = people edit the tasks they created. <strong>Can edit</strong> lets someone edit any task on this board.
+        <strong>View only</strong> blocks creating, editing and deleting (they can still move and log time on tasks assigned to them).
+        Managers always can.</p>
+      <form method="POST" action="{{ url_for('boards.save_permissions', board_id=board['id']) }}">
+        <table class="entries-table">
+          {% for m in members %}
+          {% set current = permissions.get(m['id'], 'default') %}
+          <tr>
+            <td>{{ m['name'] }}</td>
+            <td>
+              <select name="perm_{{ m['id'] }}">
+                <option value="default" {{ 'selected' if current == 'default' }}>Default</option>
+                <option value="edit" {{ 'selected' if current == 'edit' }}>Can edit</option>
+                <option value="view" {{ 'selected' if current == 'view' }}>View only</option>
+              </select>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td class="hint">No members in this group yet.</td></tr>
+          {% endfor %}
+        </table>
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:12px">Save permissions</button>
+      </form>
+    </div>
+  </div>
+</details>

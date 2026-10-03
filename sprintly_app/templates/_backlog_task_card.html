@@ -1,5 +1,5 @@
 {% set relevant_sprint = planning_sprint if col_context == 'planning' else None %}
-{% set can_edit = can_manage or (current_user['id'] == t['created_by']) or (relevant_sprint and relevant_sprint['scrum_master_id'] == current_user['id']) %}
+{% set can_edit = can_edit_task(current_user, t, relevant_sprint) %}
 <div class="task-card priority-{{ t['priority'] }}">
   <div class="task-top">
     <div>
