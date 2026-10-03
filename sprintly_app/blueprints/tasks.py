@@ -1,6 +1,7 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
 import database as db
+import validators
 from auth import (
     login_required, current_user, can_edit_task, can_change_status, is_assignee,
     get_board_or_404, get_task_or_404,
@@ -184,14 +185,27 @@ def log_time(task_id):
     user = current_user()
     task, board = get_task_or_404(task_id, user=user)
     back = request.referrer or url_for("boards.view_board", board_id=task["board_id"])
-    try:
-        hours = float(request.form.get("hours"))
-    except (TypeError, ValueError):
-        flash("Enter a valid number of hours.", "error")
+
+    # You can only log time on your own task (managers cannot log for others:
+    # logged effort has to be trustworthy for the charts).
+    if not is_assignee(user, task):
+        abort(403)
+    sprint = _get_sprint_for_task(task)
+    if sprint is None or sprint["status"] != "active":
+        flash("Time can only be logged on tasks in an active sprint.", "error")
         return redirect(back)
-    note = request.form.get("note", "").strip()
+    if task["stage"] == "completed":
+        flash("This task is completed. Reopen it before logging more time.", "error")
+        return redirect(back)
+    try:
+        hours = validators.parse_hours(request.form.get("hours"))
+    except ValueError as err:
+        flash(str(err), "error")
+        return redirect(back)
+
+    note = request.form.get("note", "").strip()[:500]
     db.execute(
-        "INSERT INTO time_logs (task_id, user_id, hours, note) VALUES (?, ?, ?, ?)",
-        (task_id, user["id"], hours, note),
+        "INSERT INTO time_logs (task_id, user_id, hours, note, sprint_id) VALUES (?, ?, ?, ?, ?)",
+        (task_id, user["id"], hours, note, task["sprint_id"]),
     )
     return redirect(back)
