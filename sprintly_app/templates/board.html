@@ -223,6 +223,21 @@
   {% set scrum_master = active_scrum_master %}
   <div class="board-column">
     <div class="board-column-head">
+      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-todo);display:inline-block"></span> To Do</h3>
+      <span class="col-count">{{ todo|length }}</span>
+    </div>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%;background:var(--stage-todo)"></div></div>
+    <div class="board-column-body">
+      {% for t in todo %}
+        {% include "_sprint_task_card.html" %}
+      {% else %}
+        <p class="hint">Nothing waiting to start.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="board-column">
+    <div class="board-column-head">
       <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-progress);display:inline-block"></span> In progress</h3>
       <span class="col-count">{{ in_progress|length }}</span>
     </div>

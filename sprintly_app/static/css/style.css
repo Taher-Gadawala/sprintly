@@ -14,6 +14,7 @@
   --medium: #E8A33D;
   --low: #2F9E64;
 
+  --stage-todo: #9A8F85;
   --stage-progress: #E8A33D;
   --stage-done: #2F9E64;
 
@@ -316,7 +317,8 @@ details.disclosure[open] > .modal-backdrop {
 .badge-high { color: var(--high); background: var(--primary-tint); }
 .badge-medium { color: #96660E; background: #FBEDD4; }
 .badge-low { color: var(--low); background: var(--success-tint); }
-.badge-progress { color: #96660E; background: #FBEDD4; }
+.badge-progress, .badge-in_progress { color: #96660E; background: #FBEDD4; }
+.badge-todo { color: var(--ink-soft); background: #EFE8DF; }
 .badge-completed { color: var(--low); background: var(--success-tint); }
 .badge-role-admin { color: #fff; background: var(--nav-bg); }
 .badge-role-manager { color: #fff; background: var(--primary); }
@@ -427,10 +429,12 @@ details.disclosure[open] > .modal-backdrop {
 .sprint-summary-bar .hint { font-size: .82rem; }
 
 
-.kanban { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
 .kanban-col { background: #F3EDE5; border-radius: var(--radius); padding: 14px; min-height: 120px; }
 .kanban-col h3 { display: flex; align-items: center; gap: 8px; font-size: .88rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
 .kanban-col h3 .dot { width: 9px; height: 9px; border-radius: 50%; }
+.kanban-col.todo h3 .dot { background: var(--stage-todo); }
+.kanban-col.todo .col-progress-fill { background: var(--stage-todo); }
 .kanban-col.in_progress h3 .dot { background: var(--stage-progress); }
 .kanban-col.completed h3 .dot { background: var(--stage-done); }
 .col-progress-track { height: 5px; background: #E7DFD6; border-radius: 3px; margin: 10px 0 14px; overflow: hidden; }

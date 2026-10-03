@@ -99,7 +99,7 @@ def _current_sprint_context(board_id):
                 "SELECT * FROM users WHERE id=?", (planning_sprint["scrum_master_id"],), one=True
             )
 
-    in_progress, completed = [], []
+    todo, in_progress, completed = [], [], []
     active_members, active_scrum_master = [], None
     total_logged, pct_complete, task_count = 0, 0, 0
     if active_sprint:
@@ -110,6 +110,7 @@ def _current_sprint_context(board_id):
                WHERE t.sprint_id=? AND t.deleted_at IS NULL""",
             (active_sprint["id"],),
         )
+        todo = [t for t in tasks if t["stage"] == "todo"]
         in_progress = [t for t in tasks if t["stage"] == "in_progress"]
         completed = [t for t in tasks if t["stage"] == "completed"]
         total_logged = sum(t["logged_hours"] for t in tasks)
@@ -128,7 +129,7 @@ def _current_sprint_context(board_id):
     return dict(
         planning_sprint=planning_sprint, planning_tasks=planning_tasks,
         planning_members=planning_members, planning_scrum_master=planning_scrum_master,
-        active_sprint=active_sprint, in_progress=in_progress, completed=completed,
+        active_sprint=active_sprint, todo=todo, in_progress=in_progress, completed=completed,
         active_members=active_members, active_scrum_master=active_scrum_master,
         total_logged=total_logged, pct_complete=pct_complete, task_count=task_count,
         other_sprints=other_sprints,
