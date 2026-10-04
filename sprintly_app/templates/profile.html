@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Your account · Sprintly{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Account</div>
+    <h1>{{ current_user['name'] }}</h1>
+  </div>
+  <span class="badge badge-role-{{ current_user['role'] }}">{{ current_user['role'] }}</span>
+</div>
+
+<div class="card" style="max-width:440px">
+  <p class="hint" style="margin-top:0">Signed in as <strong>{{ current_user['email'] }}</strong></p>
+  <h3>Change password</h3>
+  <form method="POST" action="{{ url_for('auth.profile') }}">
+    <div class="field">
+      <label>Current password</label>
+      <input type="password" name="current_password" required autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label>New password</label>
+      <input type="password" name="new_password" required minlength="8" autocomplete="new-password">
+      <p class="hint" style="margin:4px 0 0">At least 8 characters.</p>
+    </div>
+    <div class="field">
+      <label>Confirm new password</label>
+      <input type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+    </div>
+    <button class="btn btn-primary" type="submit">Update password</button>
+  </form>
+</div>
+{% endblock %}

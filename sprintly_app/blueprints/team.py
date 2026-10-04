@@ -5,17 +5,14 @@ only, scoped to a group they manage). The very first admin account still
 has to be created via seed.py or a direct database insert; everyone after
 that gets added here.
 """
-import re
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
-from werkzeug.security import generate_password_hash
 
 import database as db
+import invites
+import mailer
 from auth import login_required, current_user, managed_group_ids
 
 bp = Blueprint("team", __name__, url_prefix="/team")
-
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
 
 @bp.route("")
 @login_required
@@ -48,6 +45,21 @@ def index():
     return render_template("team.html", users=users, groups=groups)
 
 
+def _invite_url(token):
+    return url_for("auth.accept_invite", token=token, _external=True)
+
+
+def _send_invite(user_row, token):
+    body = (
+        f"Hi {user_row['name']},\n\n"
+        "You have been invited to Sprintly. Open this link to choose your own password "
+        f"(it works once and expires in {invites.INVITE_HOURS} hours):\n\n"
+        f"{_invite_url(token)}\n\n"
+        "If you were not expecting this email you can ignore it.\n"
+    )
+    return mailer.send_email(user_row["email"], "You're invited to Sprintly", body)
+
+
 @bp.route("/create", methods=["POST"])
 @login_required
 def create_user():
@@ -57,7 +69,6 @@ def create_user():
 
     name = request.form.get("name", "").strip()
     email = request.form.get("email", "").strip().lower()
-    password = request.form.get("password", "")
     role = request.form.get("role", "member")
     group_id = request.form.get("group_id") or None
     managed_ids = request.form.getlist("managed_groups")
@@ -71,17 +82,15 @@ def create_user():
     errors = []
     if not name:
         errors.append("Name is required.")
-    if not EMAIL_RE.match(email):
+    if not mailer.is_valid_email(email):
         errors.append("Enter a valid email address.")
-    if len(password) < 6:
-        errors.append("Password must be at least 6 characters.")
     if role not in ("admin", "manager", "member"):
         errors.append("Choose a valid role.")
     if role == "member" and not group_id:
         errors.append("Members must be assigned to a group.")
     if role == "manager" and not managed_ids:
         errors.append("Managers must oversee at least one group.")
-    if db.query("SELECT id FROM users WHERE email=?", (email,), one=True):
+    if db.query("SELECT id FROM users WHERE lower(email)=?", (email,), one=True):
         errors.append("That email is already registered.")
 
     if errors:
@@ -89,13 +98,39 @@ def create_user():
             flash(e, "error")
         return redirect(url_for("team.index"))
 
-    pw_hash = generate_password_hash(password)
+    # No password is ever typed by an admin: the account starts 'pending'
+    # with an unusable password until the person sets their own via the link.
     uid = db.execute(
-        "INSERT INTO users (name, email, password_hash, role, group_id) VALUES (?, ?, ?, ?, ?)",
-        (name, email, pw_hash, role, int(group_id) if role == "member" else None),
+        "INSERT INTO users (name, email, password_hash, role, group_id, status) VALUES (?, ?, ?, ?, ?, 'pending')",
+        (name, email, invites.UNUSABLE_PASSWORD, role, int(group_id) if role == "member" else None),
     )
     if role == "manager":
         for gid in managed_ids:
             db.execute("INSERT OR IGNORE INTO group_managers (group_id, user_id) VALUES (?, ?)", (int(gid), uid))
-    flash(f"{name} added as {role}. Share their temporary password so they can log in and change it.", "success")
+    new_user = db.query("SELECT * FROM users WHERE id=?", (uid,), one=True)
+    if _send_invite(new_user, invites.create_invite(uid)):
+        flash(f"Invite sent to {email}.", "success")
+    else:
+        flash(f"{name} was added, but the invite email could not be sent. Check the SMTP settings, then use Resend invite.", "error")
+    return redirect(url_for("team.index"))
+
+
+@bp.route("/<int:user_id>/resend", methods=["POST"])
+@login_required
+def resend_invite(user_id):
+    user = current_user()
+    if user["role"] == "member":
+        abort(403)
+    target = db.query("SELECT * FROM users WHERE id=?", (user_id,), one=True)
+    if target is None:
+        abort(404)
+    if user["role"] == "manager" and target["group_id"] not in managed_group_ids(user):
+        abort(403)
+    if target["status"] != "pending":
+        flash("That person has already set up their account.", "error")
+        return redirect(url_for("team.index"))
+    if _send_invite(target, invites.create_invite(user_id)):
+        flash(f"New invite sent to {target['email']}. The previous link no longer works.", "success")
+    else:
+        flash("The invite email could not be sent. Check the SMTP settings.", "error")
     return redirect(url_for("team.index"))

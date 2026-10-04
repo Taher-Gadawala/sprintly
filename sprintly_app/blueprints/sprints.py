@@ -1,6 +1,7 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
 
 import database as db
+import mailer
 import stats
 import timeutil
 from auth import login_required, current_user, can_manage_group, can_run_sprint, get_board_or_404, get_sprint_or_404
@@ -32,7 +33,10 @@ def create_sprint(board_id):
         flash("Sprint name is required.", "error")
         return redirect(url_for("boards.view_board", board_id=board_id))
     scrum_master_id = _valid_scrum_master(board, request.form.get("scrum_master_id"))
-    product_owner_email = request.form.get("product_owner_email", "").strip() or None
+    product_owner_email = request.form.get("product_owner_email", "").strip().lower() or None
+    if product_owner_email and not mailer.is_valid_email(product_owner_email):
+        flash("Enter a valid product owner email address.", "error")
+        return redirect(url_for("boards.view_board", board_id=board_id))
     end_date = request.form.get("end_date") or None
     sid = db.execute(
         """INSERT INTO sprints (board_id, name, scrum_master_id, product_owner_email, end_date)
@@ -142,7 +146,10 @@ def edit_sprint(sprint_id):
     name = request.form.get("name", "").strip() or sprint["name"]
     scrum_master_id = _valid_scrum_master(board, request.form.get("scrum_master_id"))
     end_date = request.form.get("end_date") or None
-    product_owner_email = request.form.get("product_owner_email", "").strip() or None
+    product_owner_email = request.form.get("product_owner_email", "").strip().lower() or None
+    if product_owner_email and not mailer.is_valid_email(product_owner_email):
+        flash("Enter a valid product owner email address.", "error")
+        return redirect(back)
     db.execute(
         "UPDATE sprints SET name=?, scrum_master_id=?, end_date=?, product_owner_email=? WHERE id=?",
         (name, scrum_master_id, end_date, product_owner_email, sprint_id),

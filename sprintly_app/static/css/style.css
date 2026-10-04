@@ -492,3 +492,8 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 
 /* ---------- overdue flag ---------- */
 .badge-overdue { color: #fff; background: var(--danger); margin: 2px 0 0; }
+
+/* ---------- user account status (team page) ---------- */
+.badge-user-active { color: var(--low); background: var(--success-tint); }
+.badge-user-pending { color: #96660E; background: #FBEDD4; }
+.badge-user-inactive { color: var(--ink-soft); background: #EFE8DF; }
