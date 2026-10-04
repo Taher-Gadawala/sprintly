@@ -226,3 +226,47 @@ def effort_series(sprint):
         cumulative_list.append({"x": cutoff_x, "y": cumulative_list[-1]["y"]})
 
     return {"start_iso": start_dt.isoformat(), "cumulative": cumulative_list}
+
+
+def _with_shares(rows):
+    """rows: [{'user_id','name','hours','tasks'}] -> sorted, each with its percentage of the total."""
+    total = sum(r["hours"] for r in rows)
+    for r in rows:
+        r["hours"] = round(r["hours"], 2)
+        r["share"] = round(100 * r["hours"] / total) if total else 0
+    return sorted(rows, key=lambda r: (-r["hours"], r["name"] or ""))
+
+
+def effort_by_member(sprint_id):
+    """Hours each person logged IN this sprint. Everyone in the sprint is listed,
+    including people with 0 hours, because 'who has not logged anything' is
+    exactly what a Scrum Master wants to see."""
+    people = {
+        r["id"]: {"user_id": r["id"], "name": r["name"], "hours": 0.0, "tasks": set()}
+        for r in db.query(
+            "SELECT u.id, u.name FROM users u JOIN sprint_members sm ON sm.user_id = u.id WHERE sm.sprint_id = ?",
+            (sprint_id,),
+        )
+    }
+    logs = db.query(
+        """SELECT l.user_id, u.name, l.hours, l.task_id FROM time_logs l
+           JOIN tasks t ON t.id = l.task_id LEFT JOIN users u ON u.id = l.user_id
+           WHERE l.sprint_id = ? AND t.deleted_at IS NULL""",
+        (sprint_id,),
+    )
+    for l in logs:
+        person = people.setdefault(l["user_id"], {"user_id": l["user_id"], "name": l["name"], "hours": 0.0, "tasks": set()})
+        person["hours"] += l["hours"]
+        person["tasks"].add(l["task_id"])
+    return _with_shares([{**p, "tasks": len(p["tasks"])} for p in people.values()])
+
+
+def effort_by_member_board(board_id):
+    """Board-wide total: everything each person has logged across ALL sprints of the board."""
+    rows = db.query(
+        """SELECT l.user_id, u.name, SUM(l.hours) AS hours, COUNT(DISTINCT l.task_id) AS tasks
+           FROM time_logs l JOIN tasks t ON t.id = l.task_id LEFT JOIN users u ON u.id = l.user_id
+           WHERE t.board_id = ? AND t.deleted_at IS NULL GROUP BY l.user_id""",
+        (board_id,),
+    )
+    return _with_shares([dict(r) for r in rows])
