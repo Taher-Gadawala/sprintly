@@ -21,11 +21,7 @@
             <label>Email</label>
             <input type="email" name="email" required>
           </div>
-          <div class="field">
-            <label>Temporary password</label>
-            <input type="password" name="password" required minlength="6">
-            <p class="hint" style="margin:4px 0 0">They should change this after logging in.</p>
-          </div>
+          <p class="hint" style="margin:0 0 12px">We email them a link to choose their own password. You never see or set it.</p>
 
           {% if current_user['role'] == 'admin' %}
           <div class="field">
@@ -60,7 +56,7 @@
           </div>
           {% endif %}
 
-          <button class="btn btn-primary btn-block" type="submit">Add teammate</button>
+          <button class="btn btn-primary btn-block" type="submit">Send invite</button>
         </form>
       </div>
     </div>
@@ -70,7 +66,7 @@
 
 {% if users %}
 <table>
-  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Group</th></tr></thead>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Group</th><th>Status</th><th></th></tr></thead>
   <tbody>
     {% for u in users %}
     <tr>
@@ -78,6 +74,14 @@
       <td>{{ u['email'] }}</td>
       <td><span class="badge badge-role-{{ u['role'] }}">{{ u['role'] }}</span></td>
       <td>{{ u['group_name'] or '—' }}</td>
+      <td><span class="badge badge-user-{{ u['status'] }}">{{ u['status']|capitalize }}</span></td>
+      <td>
+        {% if u['status'] == 'pending' %}
+        <form method="POST" action="{{ url_for('team.resend_invite', user_id=u['id']) }}" class="inline-form">
+          <button class="btn btn-outline btn-sm" type="submit">Resend invite</button>
+        </form>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
   </tbody>
