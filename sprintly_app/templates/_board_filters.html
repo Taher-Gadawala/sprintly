@@ -1,0 +1,17 @@
+<form method="GET" class="filter-bar" action="{{ url_for('boards.view_board', board_id=board['id']) }}">
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <input type="search" name="q" value="{{ filters['q'] }}" placeholder="Search tasks…" aria-label="Search tasks">
+  <select name="assignee" aria-label="Filter by assignee">
+    <option value="">Everyone</option>
+    <option value="me" {{ 'selected' if filters['assignee'] == 'me' }}>Assigned to me</option>
+    <option value="unassigned" {{ 'selected' if filters['assignee'] == 'unassigned' }}>Unassigned</option>
+    {% for m in members %}<option value="{{ m['id'] }}" {{ 'selected' if filters['assignee'] == m['id']|string }}>{{ m['name'] }}</option>{% endfor %}
+  </select>
+  <select name="priority" aria-label="Filter by priority">
+    <option value="">Any priority</option>
+    {% for p in ['urgent', 'high', 'medium', 'low'] %}<option value="{{ p }}" {{ 'selected' if filters['priority'] == p }}>{{ p|capitalize }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+  {% if filters_active %}<a class="btn btn-outline btn-sm" href="{{ url_for('boards.view_board', board_id=board['id'], sort=sort) }}">Clear filters</a>
+  <span class="hint">Showing matching tasks only. Totals still cover the whole sprint.</span>{% endif %}
+</form>
