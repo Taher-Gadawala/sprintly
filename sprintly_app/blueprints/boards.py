@@ -38,6 +38,35 @@ def create_board(group_id):
     return redirect(url_for("boards.view_board", board_id=bid))
 
 
+VALID_PRIORITIES = ("low", "medium", "high", "urgent")
+
+
+def _read_filters():
+    """Filters come from the URL (?q=&assignee=&priority=) so a filtered board can be bookmarked or shared."""
+    priority = request.args.get("priority", "")
+    return {
+        "q": request.args.get("q", "").strip()[:100],
+        "assignee": request.args.get("assignee", ""),          # '', 'me', 'unassigned' or a user id
+        "priority": priority if priority in VALID_PRIORITIES else "",
+    }
+
+
+def _matches(task, f, user):
+    q = f["q"].lower()
+    if q and q not in (task["title"] or "").lower() and q not in (task["description"] or "").lower():
+        return False
+    if f["priority"] and task["priority"] != f["priority"]:
+        return False
+    who = f["assignee"]
+    if who == "me":
+        return task["assignee_id"] == user["id"]
+    if who == "unassigned":
+        return task["assignee_id"] is None
+    if who.isdigit():
+        return task["assignee_id"] == int(who)
+    return True
+
+
 @bp.route("/boards/<int:board_id>")
 @login_required
 def view_board(board_id):
@@ -59,6 +88,14 @@ def view_board(board_id):
     )
     members = group_members(board["group_id"])
     ctx = _current_sprint_context(board_id)
+
+    # Filters only change what is SHOWN; the totals and charts stay about the whole sprint.
+    filters = _read_filters()
+    filters_active = any(filters.values())
+    if filters_active:
+        backlog = [t for t in backlog if _matches(t, filters, user)]
+        for key in ("planning_tasks", "todo", "in_progress", "completed"):
+            ctx[key] = [t for t in ctx[key] if _matches(t, filters, user)]
     # What THIS user may do to the sprints on the page (templates hide the rest)
     can_run_planning = bool(ctx["planning_sprint"]) and can_run_sprint(user, ctx["planning_sprint"], board)
     can_run_active = bool(ctx["active_sprint"]) and can_run_sprint(user, ctx["active_sprint"], board)
@@ -67,6 +104,7 @@ def view_board(board_id):
         "board.html", board=board, backlog=backlog, sort=sort, members=members,
         can_manage=can_manage_group(user, board["group_id"]),
         can_run_planning=can_run_planning, can_run_active=can_run_active,
+        filters=filters, filters_active=filters_active,
         permissions={r["user_id"]: ("edit" if r["can_edit"] else "view")
                      for r in db.query("SELECT * FROM board_permissions WHERE board_id=?", (board_id,))},
         **ctx,
