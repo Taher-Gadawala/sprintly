@@ -32,7 +32,7 @@
 </div>
 
 <div class="sprint-stats" style="margin-bottom:8px">
-  <div class="stat"><div class="num">{{ sprint['planned_hours'] }}</div><div class="label">Planned hours</div></div>
+  <div class="stat"><div class="num">{{ planned_hours }}</div><div class="label">Planned hours</div></div>
   <div class="stat"><div class="num">{{ "%.1f"|format(total_logged) }}</div><div class="label">Hours logged</div></div>
   <div class="stat"><div class="num">{{ sprint['start_date'] or '—' }}</div><div class="label">Started</div></div>
   <div class="stat"><div class="num">{{ sprint['end_date'] or '—' }}</div><div class="label">Target end</div></div>

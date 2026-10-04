@@ -3,6 +3,7 @@ import string
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
 import database as db
+import stats
 from auth import login_required, current_user, can_view_group, can_manage_group, can_run_sprint, get_board_or_404
 
 bp = Blueprint("boards", __name__)
@@ -108,7 +109,7 @@ def _current_sprint_context(board_id):
 
     todo, in_progress, completed = [], [], []
     active_members, active_scrum_master = [], None
-    total_logged, pct_complete, task_count = 0, 0, 0
+    total_logged, pct_complete, task_count, planned_hours = 0, 0, 0, 0
     if active_sprint:
         tasks = db.query(
             """SELECT t.*, u.name as assignee_name,
@@ -120,7 +121,8 @@ def _current_sprint_context(board_id):
         todo = [t for t in tasks if t["stage"] == "todo"]
         in_progress = [t for t in tasks if t["stage"] == "in_progress"]
         completed = [t for t in tasks if t["stage"] == "completed"]
-        total_logged = sum(t["logged_hours"] for t in tasks)
+        total_logged = stats.sprint_logged_hours(active_sprint["id"])
+        planned_hours = stats.sprint_planned_hours(active_sprint["id"])
         task_count = len(tasks)
         pct_complete = round(100 * len(completed) / task_count) if task_count else 0
         active_members = _sprint_participants(active_sprint["id"])
@@ -138,7 +140,7 @@ def _current_sprint_context(board_id):
         planning_members=planning_members, planning_scrum_master=planning_scrum_master,
         active_sprint=active_sprint, todo=todo, in_progress=in_progress, completed=completed,
         active_members=active_members, active_scrum_master=active_scrum_master,
-        total_logged=total_logged, pct_complete=pct_complete, task_count=task_count,
+        total_logged=total_logged, planned_hours=planned_hours, pct_complete=pct_complete, task_count=task_count,
         other_sprints=other_sprints,
     )
 

@@ -295,7 +295,7 @@
   <div>
     <strong>{{ active_sprint['name'] }}</strong>
     <span class="hint">
-      {{ pct_complete }}% complete &middot; {{ "%.1f"|format(total_logged) }}h logged of {{ active_sprint['planned_hours'] }}h planned
+      {{ pct_complete }}% complete &middot; {{ "%.1f"|format(total_logged) }}h logged of {{ planned_hours }}h planned
       {% if active_sprint['end_date'] %}&middot; targeting {{ active_sprint['end_date'] }}{% endif %}
     </span>
   </div>
