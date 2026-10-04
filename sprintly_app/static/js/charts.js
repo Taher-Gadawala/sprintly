@@ -10,11 +10,11 @@ function initSprintCharts(sprintId) {
 
 // Chart x-values are "hours since sprint start" (a plain number), so
 // axis ticks are converted back to a real date using the sprint's start
-// timestamp, sent alongside the data.
+// timestamp, sent alongside the data. Dates are always shown in Kuala Lumpur time.
 function formatHoursAsDate(startIso, hoursSinceStart) {
   const start = new Date(startIso);
   const d = new Date(start.getTime() + hoursSinceStart * 3600000);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
 }
 
 function showEmptyNote(canvas) {
