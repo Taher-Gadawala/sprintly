@@ -1,0 +1,18 @@
+{# Time entries for one task. FS2101-165 adds edit/delete buttons to this partial. #}
+{% if time_entries %}
+<table class="entries-table">
+  <thead><tr><th>When</th><th>Who</th><th>Hours</th><th>Note</th></tr></thead>
+  <tbody>
+    {% for e in time_entries %}
+    <tr>
+      <td>{{ e['created_at']|kl }}</td>
+      <td>{{ e['user_name'] or '—' }}</td>
+      <td>{{ "%.2f"|format(e['hours']) }}h</td>
+      <td>{{ e['note'] or '' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="hint">No time logged on this task yet.</p>
+{% endif %}

@@ -506,3 +506,13 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .effort-bar span { display: block; height: 100%; background: var(--primary); }
 .effort-hours { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) { .effort-grid { grid-template-columns: 1fr; } }
+
+/* ---------- task detail page ---------- */
+.detail-layout { display: grid; grid-template-columns: 1fr 280px; gap: 20px; align-items: start; }
+.detail-facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: .9rem; }
+.detail-facts dt { color: var(--ink-soft); }
+.detail-facts dd { margin: 0; font-weight: 500; }
+.entries-table { width: 100%; font-size: .88rem; }
+.history-list { list-style: none; padding: 0; margin: 0; font-size: .9rem; display: grid; gap: 6px; }
+.task-card h4 a { color: inherit; }
+@media (max-width: 860px) { .detail-layout { grid-template-columns: 1fr; } }
