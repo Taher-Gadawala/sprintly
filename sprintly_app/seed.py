@@ -6,8 +6,17 @@ starting from a totally empty app.
 
 All demo accounts use the password: password123
 """
+import sys
+
 from werkzeug.security import generate_password_hash
 import database as db
+
+if "--demo" not in sys.argv:
+    sys.exit(
+        "seed.py creates accounts with a publicly known password, so it only runs on request.\n"
+        "  Local demo data:   python seed.py --demo\n"
+        "  A real first admin: flask --app app create-admin"
+    )
 
 db.init_db()
 pw = generate_password_hash("password123")
