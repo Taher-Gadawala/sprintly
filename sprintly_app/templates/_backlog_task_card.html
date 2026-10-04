@@ -4,7 +4,7 @@
   <div class="task-top">
     <div>
       {% if t['tag'] %}<span class="card-id">{{ t['tag'] }}-{{ t['id'] }}</span>{% endif %}
-      <h4>{{ t['title'] }}</h4>
+      <h4><a href="{{ url_for('task_views.view_task', task_id=t['id']) }}">{{ t['title'] }}</a></h4>
       {% if t['assignee_name'] %}<div class="hint">{{ t['assignee_name'] }}</div>{% endif %}
     </div>
     <span class="badge badge-{{ t['priority'] }}">{{ t['priority'] }}</span>
