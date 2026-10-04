@@ -97,8 +97,10 @@ def _current_sprint_context(board_id):
     planning_tasks, planning_members, planning_scrum_master = [], [], None
     if planning_sprint:
         planning_tasks = db.query(
-            """SELECT * FROM tasks WHERE sprint_id=? AND deleted_at IS NULL
-               ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END""",
+            """SELECT t.*, u.name AS assignee_name FROM tasks t
+               LEFT JOIN users u ON u.id = t.assignee_id
+               WHERE t.sprint_id=? AND t.deleted_at IS NULL
+               ORDER BY CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END""",
             (planning_sprint["id"],),
         )
         planning_members = _sprint_participants(planning_sprint["id"])
