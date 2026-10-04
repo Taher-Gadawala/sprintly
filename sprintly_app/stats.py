@@ -1,6 +1,12 @@
 """
 Chart data for the active sprint view.
 
+TIME RULE (FS2101-157): everything here is computed with UTC-aware datetimes.
+Timestamps in the database are UTC; the sprint's target end is a Kuala Lumpur
+calendar date, so "end of that day" is converted to UTC with timeutil. The old
+code compared UTC timestamps with the server's local clock, which shifted
+every point by the timezone offset.
+
 The burndown, effort, and forecast lines all plot against a single
 "hours since sprint start" numeric axis, using each time log's real
 created_at timestamp, rather than one point per calendar day. This
@@ -26,38 +32,67 @@ effort_series(): cumulative hours logged, plotted the same way.
 """
 import datetime
 import database as db
+import timeutil
 
 
 def _sprint_window(sprint):
-    """(start_dt, end_dt, now). end_dt is the END of the target/completion
-    day, so a log made any time on that day still counts toward it."""
-    start_dt = datetime.datetime.combine(datetime.date.fromisoformat(sprint["start_date"]), datetime.time.min)
-    end_date_str = sprint["end_date"] or sprint["start_date"]
-    end_dt = datetime.datetime.combine(datetime.date.fromisoformat(end_date_str), datetime.time.max)
-    return start_dt, end_dt, datetime.datetime.now()
+    """(start, end, cutoff) as UTC-aware datetimes.
+    start  - when the sprint really started (started_at, or KL midnight of start_date for old rows)
+    end    - the END of the target day in Kuala Lumpur, so logs on that day still count
+    cutoff - where the actual line stops: now, or the completion time of a finished sprint"""
+    if sprint["started_at"]:
+        start = timeutil.parse_db_utc(sprint["started_at"])
+    else:
+        start = timeutil.kl_day_start_utc(sprint["start_date"])
+    end = timeutil.kl_day_end_utc(sprint["end_date"] or sprint["start_date"])
+    if end <= start:                                # e.g. ended the day it started
+        end = start + datetime.timedelta(hours=1)
+    if sprint["status"] == "completed":
+        cutoff = timeutil.parse_db_utc(sprint["completed_at"]) if sprint["completed_at"] else end
+    else:
+        cutoff = timeutil.now_utc()
+    return start, end, cutoff
 
 
 def _sprint_logs(sprint_id):
-    return db.query(
-        """SELECT created_at, hours FROM time_logs
-           WHERE task_id IN (SELECT id FROM tasks WHERE sprint_id=?)
-           ORDER BY created_at""",
+    """Time entries logged IN this sprint, ignoring tasks that were deleted."""
+    rows = db.query(
+        """SELECT l.created_at, l.hours, l.user_id FROM time_logs l
+           JOIN tasks t ON t.id = l.task_id
+           WHERE l.sprint_id = ? AND t.deleted_at IS NULL
+           ORDER BY l.created_at""",
         (sprint_id,),
     )
+    return [{"ts": timeutil.parse_db_utc(r["created_at"]), "hours": r["hours"], "user_id": r["user_id"]} for r in rows]
+
+
+def sprint_logged_hours(sprint_id):
+    """Total hours logged in the sprint. The page header AND the charts use this
+    same definition, so they can no longer disagree."""
+    return round(sum(l["hours"] for l in _sprint_logs(sprint_id)), 2)
+
+
+def sprint_planned_hours(sprint_id):
+    """Sum of the estimates of the sprint's CURRENT (non-deleted) tasks."""
+    row = db.query(
+        "SELECT COALESCE(SUM(expected_hours), 0) AS h FROM tasks WHERE sprint_id = ? AND deleted_at IS NULL",
+        (sprint_id,), one=True,
+    )
+    return round(row["h"], 2)
 
 
 def burndown_series(sprint):
     if not sprint["start_date"]:
         return {"start_iso": None, "planned_hours": 0, "ideal": [], "actual": [], "forecast": []}
 
-    start_dt, end_dt, now = _sprint_window(sprint)
+    start_dt, end_dt, cutoff = _sprint_window(sprint)
+    now = timeutil.now_utc()
     display_end_dt = max(end_dt, now) if sprint["status"] == "active" else end_dt
-    cutoff = end_dt if sprint["status"] == "completed" else now
     total_hours = max((end_dt - start_dt).total_seconds() / 3600.0, 1.0)
-    planned = sprint["planned_hours"] or 0
+    planned = sprint_planned_hours(sprint["id"])
 
     def hrs(dt):
-        return round((dt - start_dt).total_seconds() / 3600.0, 3)
+        return round(max((dt - start_dt).total_seconds() / 3600.0, 0), 3)
 
     # Ideal: a straight line only needs its two endpoints -- down to zero
     # at the target end, then flat if the sprint has run past that date.
@@ -65,23 +100,16 @@ def burndown_series(sprint):
     if display_end_dt > end_dt:
         ideal.append({"x": hrs(display_end_dt), "y": 0})
 
-    # Real, logged data points only -- this is what the forecast regresses
-    # on. Kept separate from the rendered "actual" line below because that
-    # line gets an extra synthetic point (see below) that isn't evidence
-    # of anything and would otherwise quietly bias the regression toward
-    # "zero velocity" every time nothing has been logged yet.
+    # Real, logged data points only -- this is what the forecast regresses on.
     evidence = [{"x": 0, "y": planned}]
     cumulative = 0.0
-    for row in _sprint_logs(sprint["id"]):
-        ts = datetime.datetime.fromisoformat(row["created_at"])
-        if ts > cutoff:
+    for log in _sprint_logs(sprint["id"]):
+        if log["ts"] > cutoff:
             continue
-        cumulative += row["hours"]
-        evidence.append({"x": hrs(ts), "y": round(max(planned - cumulative, 0), 2)})
+        cumulative += log["hours"]
+        evidence.append({"x": hrs(log["ts"]), "y": round(max(planned - cumulative, 0), 2)})
 
     # For rendering, extend the actual line flat to "now" (or completion)
-    # so it visibly reaches the present moment even before anything's
-    # logged, rather than stopping dead at the anchor point.
     actual = list(evidence)
     cutoff_x = hrs(cutoff)
     if cutoff_x > actual[-1]["x"]:
@@ -135,20 +163,18 @@ def effort_series(sprint):
     if not sprint["start_date"]:
         return {"start_iso": None, "cumulative": []}
 
-    start_dt, end_dt, now = _sprint_window(sprint)
-    cutoff = end_dt if sprint["status"] == "completed" else now
+    start_dt, end_dt, cutoff = _sprint_window(sprint)
 
     def hrs(dt):
-        return round((dt - start_dt).total_seconds() / 3600.0, 3)
+        return round(max((dt - start_dt).total_seconds() / 3600.0, 0), 3)
 
     cumulative_list = [{"x": 0, "y": 0}]
     cumulative = 0.0
-    for row in _sprint_logs(sprint["id"]):
-        ts = datetime.datetime.fromisoformat(row["created_at"])
-        if ts > cutoff:
+    for log in _sprint_logs(sprint["id"]):
+        if log["ts"] > cutoff:
             continue
-        cumulative += row["hours"]
-        cumulative_list.append({"x": hrs(ts), "y": round(cumulative, 2)})
+        cumulative += log["hours"]
+        cumulative_list.append({"x": hrs(log["ts"]), "y": round(cumulative, 2)})
     cutoff_x = hrs(cutoff)
     if cutoff_x > cumulative_list[-1]["x"]:
         cumulative_list.append({"x": cutoff_x, "y": cumulative_list[-1]["y"]})
