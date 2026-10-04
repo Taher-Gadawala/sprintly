@@ -8,6 +8,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import database as db
 import invites
+from auth import login_required, current_user
 
 bp = Blueprint("auth", __name__)
 
@@ -52,3 +53,26 @@ def accept_invite(token):
             flash("Your password is set. You can log in now.", "success")
             return redirect(url_for("auth.login"))
     return render_template("invite.html", invalid=False, invited=user)
+
+
+@bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    user = current_user()
+    if request.method == "POST":
+        current = request.form.get("current_password", "")
+        new = request.form.get("new_password", "")
+        confirm = request.form.get("confirm_password", "")
+        if not check_password_hash(user["password_hash"], current):
+            flash("Your current password is incorrect.", "error")
+        elif len(new) < MIN_PASSWORD:
+            flash(f"New password must be at least {MIN_PASSWORD} characters.", "error")
+        elif new != confirm:
+            flash("The new passwords do not match.", "error")
+        elif check_password_hash(user["password_hash"], new):
+            flash("Choose a password different from your current one.", "error")
+        else:
+            db.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(new), user["id"]))
+            flash("Password changed.", "success")
+            return redirect(url_for("auth.profile"))
+    return render_template("profile.html")
