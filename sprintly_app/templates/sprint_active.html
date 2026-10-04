@@ -32,7 +32,7 @@
 </div>
 
 <div class="sprint-stats" style="margin-bottom:8px">
-  <div class="stat"><div class="num">{{ sprint['planned_hours'] }}</div><div class="label">Planned hours</div></div>
+  <div class="stat"><div class="num">{{ planned_hours }}</div><div class="label">Planned hours</div></div>
   <div class="stat"><div class="num">{{ "%.1f"|format(total_logged) }}</div><div class="label">Hours logged</div></div>
   <div class="stat"><div class="num">{{ sprint['start_date'] or '—' }}</div><div class="label">Started</div></div>
   <div class="stat"><div class="num">{{ sprint['end_date'] or '—' }}</div><div class="label">Target end</div></div>
@@ -53,7 +53,7 @@
     <span><span class="sw" style="background:#EF5A0C"></span> Actual</span>
     <span><span class="sw" style="background:#3B6E8F"></span> Forecast</span>
   </div>
-  <p class="chart-note">This forecast is generated automatically from logged time, live from day one of the sprint: at the start it assumes the planned pace, then bends to reflect the team's actual velocity as soon as time is logged, projecting forward to estimate where the sprint will land. It's a statistical projection (least-squares trend), not a trained machine-learning model.</p>
+  <p class="chart-note"><strong>How to read it:</strong> remaining work is the sum, over every task, of its estimate minus the hours logged on it (never below zero). A completed task counts as zero remaining, so finishing a task makes the line drop even if no hours were logged. The forecast is a least-squares trend through the real data points, projected to the end of the sprint; it is a statistical projection, not a trained machine-learning model.</p>
 </div>
 
 <div class="secondary-charts">
@@ -70,6 +70,8 @@
     <p class="chart-note">{{ task_count }} task{{ 's' if task_count != 1 }} total &middot; {{ todo|length }} to do &middot; {{ in_progress|length }} in progress &middot; {{ completed|length }} completed</p>
   </div>
 </div>
+
+{% include "_effort_by_member.html" %}
 
 <div class="kanban">
   <div class="kanban-col todo">
