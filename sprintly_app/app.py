@@ -45,6 +45,8 @@ def create_app(config=None):
     app.jinja_env.globals["can_create_task"] = can_create_task
     app.jinja_env.globals["is_overdue"] = timeutil.is_overdue     # {% if is_overdue(task) %}
 
+    app.jinja_env.filters["kl"] = timeutil.format_kl     # {{ row['created_at']|kl }}
+
     @app.context_processor
     def inject_globals():
         user = current_user()

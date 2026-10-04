@@ -45,3 +45,11 @@ def is_overdue(task, today=None):
     """A task is overdue when it has a due date before today (KL) and is not completed."""
     due = task["expected_delivery_date"]
     return bool(due) and task["stage"] != "completed" and due < (today or today_kl()).isoformat()
+
+
+def format_kl(value):
+    """DB timestamp (UTC string) -> '2 Oct 2026, 14:05' in Kuala Lumpur. Used as the |kl template filter."""
+    if not value:
+        return "—"
+    local = parse_db_utc(value).astimezone(KL)
+    return f"{local.day} {local:%b %Y, %H:%M}"
