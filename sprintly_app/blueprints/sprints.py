@@ -108,7 +108,9 @@ def view_sprint(sprint_id):
     planned_hours = stats.sprint_planned_hours(sprint_id)
     pct_complete = round(100 * len(completed) / len(tasks)) if tasks else 0
     return render_template(
-        "sprint_active.html", sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
+        "sprint_active.html",
+        member_effort=stats.effort_by_member(sprint_id), board_effort=stats.effort_by_member_board(board["id"]),
+        sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
         members=members, scrum_master=scrum_master, total_logged=total_logged, planned_hours=planned_hours,
         can_manage=can_manage, can_run=can_run_sprint(user, sprint, board),
         pct_complete=pct_complete, task_count=len(tasks),
@@ -220,6 +222,13 @@ def complete_sprint(sprint_id):
 def burndown_json(sprint_id):
     sprint, board = get_sprint_or_404(sprint_id)
     return jsonify(stats.burndown_series(sprint))
+
+
+@bp.route("/sprints/<int:sprint_id>/member_effort.json")
+@login_required
+def member_effort_json(sprint_id):
+    sprint, board = get_sprint_or_404(sprint_id)
+    return jsonify({"sprint": stats.effort_by_member(sprint_id), "board": stats.effort_by_member_board(board["id"])})
 
 
 @bp.route("/sprints/<int:sprint_id>/effort.json")
