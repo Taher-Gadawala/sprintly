@@ -1,0 +1,26 @@
+{# Needs: member_effort (this sprint), board_effort (board-wide) #}
+<div class="chart-card" style="margin-top:20px">
+  <h4>Effort by team member</h4>
+  <div class="effort-grid">
+    <div>
+      <p class="hint" style="margin-top:0"><strong>This sprint</strong></p>
+      {% for r in member_effort %}
+      <div class="effort-row">
+        <span class="effort-name">{{ r['name'] }}</span>
+        <span class="effort-bar"><span style="width:{{ r['share'] }}%"></span></span>
+        <span class="effort-hours">{{ "%.1f"|format(r['hours']) }}h <span class="hint">({{ r['share'] }}%)</span></span>
+      </div>
+      {% else %}<p class="hint">No one is on this sprint yet.</p>{% endfor %}
+    </div>
+    <div>
+      <p class="hint" style="margin-top:0"><strong>Whole board (all sprints)</strong></p>
+      {% for r in board_effort %}
+      <div class="effort-row">
+        <span class="effort-name">{{ r['name'] }}</span>
+        <span class="effort-bar"><span style="width:{{ r['share'] }}%"></span></span>
+        <span class="effort-hours">{{ "%.1f"|format(r['hours']) }}h <span class="hint">({{ r['share'] }}%)</span></span>
+      </div>
+      {% else %}<p class="hint">No time logged on this board yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
