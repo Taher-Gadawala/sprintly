@@ -57,13 +57,16 @@ def _sprint_window(sprint):
 def _sprint_logs(sprint_id):
     """Time entries logged IN this sprint, ignoring tasks that were deleted."""
     rows = db.query(
-        """SELECT l.created_at, l.hours, l.user_id FROM time_logs l
+        """SELECT l.created_at, l.hours, l.user_id, l.task_id FROM time_logs l
            JOIN tasks t ON t.id = l.task_id
            WHERE l.sprint_id = ? AND t.deleted_at IS NULL
            ORDER BY l.created_at""",
         (sprint_id,),
     )
-    return [{"ts": timeutil.parse_db_utc(r["created_at"]), "hours": r["hours"], "user_id": r["user_id"]} for r in rows]
+    return [
+        {"ts": timeutil.parse_db_utc(r["created_at"]), "hours": r["hours"], "user_id": r["user_id"], "task_id": r["task_id"]}
+        for r in rows
+    ]
 
 
 def sprint_logged_hours(sprint_id):
@@ -72,13 +75,59 @@ def sprint_logged_hours(sprint_id):
     return round(sum(l["hours"] for l in _sprint_logs(sprint_id)), 2)
 
 
-def sprint_planned_hours(sprint_id):
-    """Sum of the estimates of the sprint's CURRENT (non-deleted) tasks."""
-    row = db.query(
-        "SELECT COALESCE(SUM(expected_hours), 0) AS h FROM tasks WHERE sprint_id = ? AND deleted_at IS NULL",
-        (sprint_id,), one=True,
+def _sprint_tasks(sprint_id):
+    """Tasks that belong to the sprint: the ones in it now, plus the ones that
+    were carried out of it when it completed (FS2101-162). Deleted tasks never count."""
+    return db.query(
+        """SELECT id, expected_hours, completed_at FROM tasks
+           WHERE deleted_at IS NULL
+             AND (sprint_id = ? OR id IN (SELECT task_id FROM sprint_carryover WHERE from_sprint_id = ?))""",
+        (sprint_id, sprint_id),
     )
-    return round(row["h"], 2)
+
+
+def sprint_planned_hours(sprint_id):
+    """Sum of the estimates of the sprint's tasks (see _sprint_tasks)."""
+    return round(sum(t["expected_hours"] or 0 for t in _sprint_tasks(sprint_id)), 2)
+
+
+def _remaining_timeline(sprint_id, cutoff):
+    """[(timestamp, total hours remaining)] after every event that changes the remaining work.
+
+    Remaining work of ONE task:
+        0                                  once the task is completed
+        max(estimate - hours logged, 0)    otherwise   (never negative)
+    Sprint remaining = the sum over all tasks. So
+      * completing a task drops the chart even if nobody logged time on it, and
+      * a task that overruns its estimate cannot make OTHER tasks look finished.
+    Reopening a task (completed_at back to NULL) puts its remaining work back.
+    """
+    tasks = {t["id"]: t for t in _sprint_tasks(sprint_id)}
+    events = []                                           # (time, order, task_id, hours)
+    for t in tasks.values():
+        if t["completed_at"]:
+            done_at = timeutil.parse_db_utc(t["completed_at"])
+            if done_at <= cutoff:
+                events.append((done_at, 0, t["id"], 0))
+    for log in _sprint_logs(sprint_id):
+        if log["ts"] <= cutoff and log["task_id"] in tasks:
+            events.append((log["ts"], 1, log["task_id"], log["hours"]))
+    events.sort(key=lambda e: (e[0], e[1]))
+
+    logged = {tid: 0.0 for tid in tasks}
+    finished = set()
+    timeline = []
+    for when, kind, task_id, hours in events:
+        if kind == 0:
+            finished.add(task_id)
+        else:
+            logged[task_id] += hours
+        remaining = sum(
+            0 if tid in finished else max((t["expected_hours"] or 0) - logged[tid], 0)
+            for tid, t in tasks.items()
+        )
+        timeline.append((when, round(remaining, 2)))
+    return timeline
 
 
 def burndown_series(sprint):
@@ -100,14 +149,11 @@ def burndown_series(sprint):
     if display_end_dt > end_dt:
         ideal.append({"x": hrs(display_end_dt), "y": 0})
 
-    # Real, logged data points only -- this is what the forecast regresses on.
+    # Real data points only (this is what the forecast regresses on): the plan
+    # at the start, then the remaining work after every log / completion.
     evidence = [{"x": 0, "y": planned}]
-    cumulative = 0.0
-    for log in _sprint_logs(sprint["id"]):
-        if log["ts"] > cutoff:
-            continue
-        cumulative += log["hours"]
-        evidence.append({"x": hrs(log["ts"]), "y": round(max(planned - cumulative, 0), 2)})
+    for when, remaining in _remaining_timeline(sprint["id"], cutoff):
+        evidence.append({"x": hrs(when), "y": remaining})
 
     # For rendering, extend the actual line flat to "now" (or completion)
     actual = list(evidence)
