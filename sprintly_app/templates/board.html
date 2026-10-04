@@ -35,6 +35,8 @@
   </div>
 </div>
 
+{% include "_board_filters.html" %}
+
 <div class="scrumboard">
 
   <!-- Column: Product backlog -->
@@ -45,8 +47,8 @@
     </div>
     <div class="board-column-actions">
       <div class="sort-tabs" style="margin-bottom:8px">
-        <a href="?sort=priority" class="{{ 'active' if sort=='priority' }}">Priority</a>
-        <a href="?sort=recent" class="{{ 'active' if sort=='recent' }}">Recent</a>
+        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='priority', q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None) }}" class="{{ 'active' if sort=='priority' }}">Priority</a>
+        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='recent', q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None) }}" class="{{ 'active' if sort=='recent' }}">Recent</a>
       </div>
       {% if can_create_task(current_user, board) %}
       <details class="disclosure">
