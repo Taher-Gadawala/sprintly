@@ -1,3 +1,4 @@
+{% from "_macros.html" import empty_state %}
 {# Time entries for one task. People can edit/delete THEIR OWN entries while the sprint they were logged in is active (FS2101-165). #}
 {% if time_entries %}
 <table class="entries-table">
@@ -20,7 +21,7 @@
           </form>
         </details>
         <form method="POST" action="{{ url_for('tasks.delete_time_entry', log_id=e['id']) }}" class="inline-form"
-              onsubmit="return confirm('Delete this time entry?');">
+              data-confirm="Delete this time entry?">
           <button class="btn btn-outline btn-sm" type="submit">Delete</button>
         </form>
         {% endif %}
@@ -30,5 +31,5 @@
   </tbody>
 </table>
 {% else %}
-<p class="hint">No time logged on this task yet.</p>
+{{ empty_state('No time logged yet', 'The assignee can log time from the sprint board.') }}
 {% endif %}

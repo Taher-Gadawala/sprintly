@@ -73,7 +73,7 @@
             <button class="btn btn-primary btn-block btn-sm" type="submit">Save changes</button>
           </form>
           <form method="POST" action="{{ url_for('tasks.delete_task', task_id=t['id']) }}" style="margin-top:6px"
-                onsubmit="return confirm('Delete this task?');">
+                data-confirm="Delete this task?">
             <button class="btn btn-danger btn-sm btn-block" type="submit">Delete task</button>
           </form>
         </div>

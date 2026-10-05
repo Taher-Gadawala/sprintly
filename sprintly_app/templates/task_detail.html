@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
 {% block title %}{{ task['title'] }} · Sprintly{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -16,7 +17,7 @@
   <section class="card detail-main">
     <h3>Description</h3>
     {% if task['description'] %}<p style="white-space:pre-wrap">{{ task['description'] }}</p>
-    {% else %}<p class="hint">No description yet.</p>{% endif %}
+    {% else %}{{ empty_state('No description yet', 'Use Edit on the board to add one.') }}{% endif %}
 
     <h3 style="margin-top:24px">Time entries</h3>
     {% include "_time_entries.html" %}
@@ -28,7 +29,7 @@
       <li><span class="hint">{{ h['timestamp']|kl }}</span> — <strong>{{ h['user_name'] or 'Someone' }}</strong> {{ h['action'] }}</li>
       {% endfor %}
     </ul>
-    {% else %}<p class="hint">No activity recorded for this task yet.</p>{% endif %}
+    {% else %}{{ empty_state('No activity yet') }}{% endif %}
   </section>
 
   <aside class="card detail-side">

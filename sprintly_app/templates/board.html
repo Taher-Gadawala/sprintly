@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
 {% block title %}{{ board['name'] }} · Sprintly{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -28,7 +29,7 @@
       <button class="btn btn-outline" type="submit">Regenerate tag</button>
     </form>
     <form method="POST" action="{{ url_for('boards.delete_board', board_id=board['id']) }}" class="inline-form"
-          onsubmit="return confirm('Delete this board? This cannot be undone from here.');">
+          data-confirm="Delete this board? This cannot be undone from here.">
       <button class="btn btn-danger" type="submit">Delete board</button>
     </form>
     {% endif %}
@@ -101,7 +102,7 @@
       {% for t in backlog %}
         {% include "_backlog_task_card.html" %}
       {% else %}
-        <p class="hint">Nothing in the backlog yet.</p>
+        {{ empty_state('Backlog is empty', 'Use + Add task to capture the first idea.') }}
       {% endfor %}
     </div>
   </div>
@@ -169,7 +170,7 @@
       {% endif %}
       {% if can_run_planning %}
       <form method="POST" action="{{ url_for('sprints.start_sprint', sprint_id=planning_sprint['id']) }}" style="margin-top:8px"
-            onsubmit="return confirm('Start this sprint? The backlog snapshot will be locked in.');">
+            data-confirm="Start this sprint? The backlog snapshot will be locked in.">
         <button class="btn btn-primary btn-block btn-sm" type="submit">Start sprint &rarr;</button>
       </form>
       {% endif %}
@@ -246,7 +247,7 @@
       {% for t in todo %}
         {% include "_sprint_task_card.html" %}
       {% else %}
-        <p class="hint">Nothing waiting to start.</p>
+        {{ empty_state('Nothing waiting', 'Every task has been started.') }}
       {% endfor %}
     </div>
   </div>
@@ -261,7 +262,7 @@
       {% for t in in_progress %}
         {% include "_sprint_task_card.html" %}
       {% else %}
-        <p class="hint">Nothing in progress.</p>
+        {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
       {% endfor %}
     </div>
   </div>
@@ -282,7 +283,7 @@
       {% for t in completed %}
         {% include "_sprint_task_card.html" %}
       {% else %}
-        <p class="hint">Nothing completed yet.</p>
+        {{ empty_state('Nothing completed yet', 'Finished tasks land here.') }}
       {% endfor %}
     </div>
   </div>
