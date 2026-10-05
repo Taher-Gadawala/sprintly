@@ -576,3 +576,8 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .password-wrap input { width: 100%; padding-right: 44px; box-sizing: border-box; }
 .password-toggle { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); background: none; border: 0; padding: 6px; cursor: pointer; color: var(--ink-soft); line-height: 0; border-radius: 6px; }
 .password-toggle:hover, .password-toggle:focus-visible { color: var(--primary); outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* ---------- removable member chips (planning sprint) ---------- */
+.member-chip { display: inline-flex; align-items: center; gap: 6px; }
+.chip-remove { background: none; border: 0; cursor: pointer; color: inherit; font-size: 1rem; line-height: 1; padding: 0 2px; border-radius: 4px; }
+.chip-remove:hover, .chip-remove:focus-visible { color: var(--danger); }

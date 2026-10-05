@@ -146,6 +146,39 @@ def add_sprint_member(sprint_id):
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
 
+@bp.route("/sprints/<int:sprint_id>/members/<int:user_id>/remove", methods=["POST"])
+@login_required
+def remove_sprint_member(sprint_id, user_id):
+    """Take someone off a sprint that is still being planned (managers and admins only)."""
+    user = current_user()
+    sprint, board = get_sprint_or_404(sprint_id)
+    if not can_manage_group(user, board["group_id"]):
+        abort(403)
+    back = request.referrer or url_for("sprints.view_sprint", sprint_id=sprint_id)
+    if sprint["status"] != "planning":
+        flash("Members can only be removed while the sprint is still in planning.", "error")
+        return redirect(back)
+    member = db.query(
+        "SELECT u.name FROM users u JOIN sprint_members sm ON sm.user_id = u.id WHERE sm.sprint_id = ? AND u.id = ?",
+        (sprint_id, user_id), one=True,
+    )
+    if member is None:
+        abort(404)
+    if sprint["scrum_master_id"] == user_id:
+        flash(f"{member['name']} is the Scrum Master. Choose a different Scrum Master (Edit sprint details) before removing them.", "error")
+        return redirect(back)
+    tasks_left = db.query(
+        "SELECT id FROM tasks WHERE sprint_id = ? AND assignee_id = ? AND deleted_at IS NULL", (sprint_id, user_id)
+    )
+    if tasks_left:
+        flash(f"{member['name']} still has {len(tasks_left)} task(s) in this sprint. Reassign them first.", "error")
+        return redirect(back)
+    db.execute("DELETE FROM sprint_members WHERE sprint_id = ? AND user_id = ?", (sprint_id, user_id))
+    db.log_history("sprint", sprint_id, sprint["name"], f"removed {member['name']} from the sprint", user["id"], board["group_id"])
+    flash(f"{member['name']} was removed from the sprint.", "success")
+    return redirect(back)
+
+
 @bp.route("/sprints/<int:sprint_id>/edit", methods=["POST"])
 @login_required
 def edit_sprint(sprint_id):

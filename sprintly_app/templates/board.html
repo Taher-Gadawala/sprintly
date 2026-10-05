@@ -155,7 +155,16 @@
       </details>
       {% endif %}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
-        {% for m in planning_members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
+        {% for m in planning_members %}
+        <span class="badge badge-role-member member-chip">{{ m['name'] }}
+          {% if can_manage %}
+          <form method="POST" action="{{ url_for('sprints.remove_sprint_member', sprint_id=planning_sprint['id'], user_id=m['id']) }}" class="inline-form"
+                data-confirm="Remove {{ m['name'] }} from this sprint?">
+            <button type="submit" class="chip-remove" aria-label="Remove {{ m['name'] }} from the sprint" title="Remove from sprint">&times;</button>
+          </form>
+          {% endif %}
+        </span>
+        {% endfor %}
       </div>
       {% if can_manage %}
       <details class="disclosure">
