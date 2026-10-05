@@ -161,13 +161,15 @@ def remove_from_sprint(task_id):
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint["id"]))
 
 
-# A task walks To Do -> In progress -> Completed. It can step back one stage
-# (e.g. reopen a finished task) but cannot skip from To Do straight to Completed.
+# A task walks To Do -> In progress -> In review -> Completed. It can step back
+# one stage (e.g. a reviewed task goes back to In progress) but cannot skip a stage.
 ALLOWED_MOVES = {
     ("todo", "in_progress"),
     ("in_progress", "todo"),
-    ("in_progress", "completed"),
-    ("completed", "in_progress"),
+    ("in_progress", "in_review"),
+    ("in_review", "in_progress"),
+    ("in_review", "completed"),
+    ("completed", "in_review"),
 }
 
 
@@ -189,7 +191,7 @@ def move_task(task_id):
         return redirect(back)
     new_stage = request.form.get("to", "")
     if (task["stage"], new_stage) not in ALLOWED_MOVES:
-        flash("That move is not allowed. Tasks go To Do, then In progress, then Completed.", "error")
+        flash("That move is not allowed. Tasks go To Do, then In progress, then In review, then Completed.", "error")
         return redirect(back)
     # completed_at feeds the burndown chart (FS2101-156): set when finished, cleared on reopen
     db.execute(
