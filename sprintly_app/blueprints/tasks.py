@@ -26,6 +26,12 @@ def create_task(board_id):
     priority = request.form.get("priority", "medium")
     expected_hours = float(request.form.get("expected_hours") or 0)
     expected_delivery_date = request.form.get("expected_delivery_date") or None
+    if expected_delivery_date:
+        try:
+            expected_delivery_date = validators.check_not_in_past(expected_delivery_date, "Delivery date")
+        except ValueError as err:
+            flash(str(err), "error")
+            return redirect(url_for("boards.view_board", board_id=board_id))
     assignee_id = request.form.get("assignee_id") or None
     tid = db.execute(
         """INSERT INTO tasks (board_id, title, description, priority, tag, assignee_id,
@@ -78,6 +84,13 @@ def edit_task(task_id):
             return redirect(back)
 
     expected_delivery_date = form.get("expected_delivery_date") or task["expected_delivery_date"]
+    if expected_delivery_date != task["expected_delivery_date"]:
+        # Only a CHANGED date is checked, so an already-overdue task can still be renamed.
+        try:
+            expected_delivery_date = validators.check_not_in_past(expected_delivery_date, "Delivery date")
+        except ValueError as err:
+            flash(str(err), "error")
+            return redirect(back)
 
     assignee_id = task["assignee_id"]
     if "assignee_id" in form:
@@ -127,6 +140,8 @@ def assign_task_to_sprint(task_id):
         abort(403)                                   # sprint planning: Scrum Master / manager only
     db.execute("UPDATE tasks SET sprint_id=? WHERE id=?", (sprint_id, task_id))
     db.log_history("task", task_id, task["title"], f"added to {sprint['name']}", user["id"], board["group_id"])
+    if task["expected_delivery_date"] and sprint["end_date"] and task["expected_delivery_date"] > sprint["end_date"]:
+        flash(f"Heads up: '{task['title']}' is due {task['expected_delivery_date']}, after the sprint ends on {sprint['end_date']}.", "warning")
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
 

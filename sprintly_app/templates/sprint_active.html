@@ -23,6 +23,7 @@
       <h1>{{ sprint['name'] }} <span class="badge badge-status-{{ sprint['status'] }}">{{ sprint['status'] }}</span></h1>
     </div>
   </div>
+  <a class="btn btn-outline" href="{{ url_for('reports.view_report', sprint_id=sprint['id']) }}">Sprint report</a>
   {% if sprint['status'] == 'active' and can_run %}
   {% set complete_target = sprint %}
   <div style="min-width:240px">{% include "_complete_sprint_form.html" %}</div>

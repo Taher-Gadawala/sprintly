@@ -4,6 +4,7 @@ import database as db
 import mailer
 import stats
 import timeutil
+import validators
 from auth import login_required, current_user, can_manage_group, can_run_sprint, get_board_or_404, get_sprint_or_404
 from blueprints.boards import group_members
 
@@ -38,6 +39,12 @@ def create_sprint(board_id):
         flash("Enter a valid product owner email address.", "error")
         return redirect(url_for("boards.view_board", board_id=board_id))
     end_date = request.form.get("end_date") or None
+    if end_date:
+        try:
+            end_date = validators.check_after_today(end_date, "Sprint end date")
+        except ValueError as err:
+            flash(str(err), "error")
+            return redirect(url_for("boards.view_board", board_id=board_id))
     sid = db.execute(
         """INSERT INTO sprints (board_id, name, scrum_master_id, product_owner_email, end_date)
            VALUES (?, ?, ?, ?, ?)""",
@@ -156,6 +163,12 @@ def edit_sprint(sprint_id):
     name = request.form.get("name", "").strip() or sprint["name"]
     scrum_master_id = _valid_scrum_master(board, request.form.get("scrum_master_id"))
     end_date = request.form.get("end_date") or None
+    if end_date and end_date != sprint["end_date"]:          # re-check only if it changed
+        try:
+            end_date = validators.check_after_today(end_date, "Sprint end date")
+        except ValueError as err:
+            flash(str(err), "error")
+            return redirect(back)
     product_owner_email = request.form.get("product_owner_email", "").strip().lower() or None
     if product_owner_email and not mailer.is_valid_email(product_owner_email):
         flash("Enter a valid product owner email address.", "error")
@@ -193,6 +206,11 @@ def start_sprint(sprint_id):
         return redirect(back)
     if not sprint["end_date"]:
         flash("Set a target end date before starting the sprint.", "error")
+        return redirect(back)
+    try:                                              # the date may have passed while the sprint sat in planning
+        validators.check_after_today(sprint["end_date"], "Sprint end date")
+    except ValueError:
+        flash("The target end date has already passed. Edit the sprint and pick a new end date.", "error")
         return redirect(back)
     unassigned = [t["title"] for t in tasks if not t["assignee_id"]]
     if unassigned:

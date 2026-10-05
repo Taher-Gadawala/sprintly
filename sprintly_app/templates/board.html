@@ -80,7 +80,7 @@
               </div>
               <div class="field">
                 <label>Expected delivery date</label>
-                <input type="date" name="expected_delivery_date">
+                <input type="date" name="expected_delivery_date" min="{{ today }}">
               </div>
               <div class="field">
                 <label>Assignee</label>
@@ -141,7 +141,7 @@
               </div>
               <div class="field">
                 <label>Target end date</label>
-                <input type="date" name="end_date" value="{{ planning_sprint['end_date'] or '' }}">
+                <input type="date" name="end_date" value="{{ planning_sprint['end_date'] or '' }}" min="{{ today }}">
               </div>
               <div class="field">
                 <label>Product owner / client email</label>
@@ -205,7 +205,7 @@
             </div>
             <div class="field">
               <label>Target end date</label>
-              <input type="date" name="end_date">
+              <input type="date" name="end_date" min="{{ today }}">
             </div>
             <div class="field">
               <label>Product owner / client email (invite)</label>
