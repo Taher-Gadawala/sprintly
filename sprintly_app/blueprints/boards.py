@@ -107,7 +107,7 @@ def view_board(board_id):
     filters_active = any(filters.values())
     if filters_active:
         backlog = [t for t in backlog if _matches(t, filters, user)]
-        for key in ("planning_tasks", "todo", "in_progress", "completed"):
+        for key in ("planning_tasks", "todo", "in_progress", "in_review", "completed"):
             ctx[key] = [t for t in ctx[key] if _matches(t, filters, user)]
     # What THIS user may do to the sprints on the page (templates hide the rest)
     can_run_planning = bool(ctx["planning_sprint"]) and can_run_sprint(user, ctx["planning_sprint"], board)
@@ -161,7 +161,7 @@ def _current_sprint_context(board_id):
                 "SELECT * FROM users WHERE id=?", (planning_sprint["scrum_master_id"],), one=True
             )
 
-    todo, in_progress, completed = [], [], []
+    todo, in_progress, in_review, completed = [], [], [], []
     active_members, active_scrum_master = [], None
     total_logged, pct_complete, task_count, planned_hours = 0, 0, 0, 0
     if active_sprint:
@@ -174,6 +174,7 @@ def _current_sprint_context(board_id):
         )
         todo = [t for t in tasks if t["stage"] == "todo"]
         in_progress = [t for t in tasks if t["stage"] == "in_progress"]
+        in_review = [t for t in tasks if t["stage"] == "in_review"]
         completed = [t for t in tasks if t["stage"] == "completed"]
         total_logged = stats.sprint_logged_hours(active_sprint["id"])
         planned_hours = stats.sprint_planned_hours(active_sprint["id"])
@@ -192,7 +193,7 @@ def _current_sprint_context(board_id):
     return dict(
         planning_sprint=planning_sprint, planning_tasks=planning_tasks,
         planning_members=planning_members, planning_scrum_master=planning_scrum_master,
-        active_sprint=active_sprint, todo=todo, in_progress=in_progress, completed=completed,
+        active_sprint=active_sprint, todo=todo, in_progress=in_progress, in_review=in_review, completed=completed,
         active_members=active_members, active_scrum_master=active_scrum_master,
         total_logged=total_logged, planned_hours=planned_hours, pct_complete=pct_complete, task_count=task_count,
         other_sprints=other_sprints,

@@ -16,6 +16,7 @@
 
   --stage-todo: #9A8F85;
   --stage-progress: #E8A33D;
+  --stage-review: #4F7BD8;
   --stage-done: #2F9E64;
 
   --danger: #D7263D;
@@ -429,7 +430,7 @@ details.disclosure[open] > .modal-backdrop {
 .sprint-summary-bar .hint { font-size: .82rem; }
 
 
-.kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+.kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-items: start; }
 .kanban-col { background: #F3EDE5; border-radius: var(--radius); padding: 14px; min-height: 120px; }
 .kanban-col h3 { display: flex; align-items: center; gap: 8px; font-size: .88rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
 .kanban-col h3 .dot { width: 9px; height: 9px; border-radius: 50%; }
@@ -581,3 +582,10 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .member-chip { display: inline-flex; align-items: center; gap: 6px; }
 .chip-remove { background: none; border: 0; cursor: pointer; color: inherit; font-size: 1rem; line-height: 1; padding: 0 2px; border-radius: 4px; }
 .chip-remove:hover, .chip-remove:focus-visible { color: var(--danger); }
+
+/* ---------- In review stage ---------- */
+.kanban-col.in_review h3 .dot { background: var(--stage-review); }
+.kanban-col.in_review .col-progress-fill { background: var(--stage-review); }
+.badge-in_review { color: #2D4E9E; background: #E3EBFA; }
+@media (max-width: 1100px) { .kanban { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .kanban { grid-template-columns: 1fr; } }

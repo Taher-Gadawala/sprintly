@@ -278,6 +278,21 @@
 
   <div class="board-column">
     <div class="board-column-head">
+      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-review);display:inline-block"></span> In review</h3>
+      <span class="col-count">{{ in_review|length }}</span>
+    </div>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%;background:var(--stage-review)"></div></div>
+    <div class="board-column-body">
+      {% for t in in_review %}
+        {% include "_sprint_task_card.html" %}
+      {% else %}
+        {{ empty_state('Nothing in review', 'Send finished work here for a check.') }}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="board-column">
+    <div class="board-column-head">
       <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-done);display:inline-block"></span> Completed</h3>
       <span class="col-count">{{ completed|length }}</span>
     </div>

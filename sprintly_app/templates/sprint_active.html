@@ -12,7 +12,7 @@
       <svg width="64" height="64" viewBox="0 0 64 64">
         <circle cx="32" cy="32" r="{{ r }}" fill="none" stroke="#E7DFD6" stroke-width="6"></circle>
         <circle cx="32" cy="32" r="{{ r }}" fill="none" style="stroke:var(--primary)" stroke-width="6"
-          stroke-dasharray="{{ circumference }}" stroke-dashoffset="{{ dashoffset }}" stroke-linecap="round"></circle>
+                stroke-dasharray="{{ circumference }}" stroke-dashoffset="{{ dashoffset }}" stroke-linecap="round"></circle>
       </svg>
       <div>
         <div class="pct">{{ pct_complete }}%</div>
@@ -21,8 +21,7 @@
     </div>
     <div>
       <div class="eyebrow">Sprint</div>
-      <h1>{{ sprint['name'] }} <span class="badge badge-status-{{ sprint['status'] }}">{{ sprint['status'] }}</span>
-      </h1>
+      <h1>{{ sprint['name'] }} <span class="badge badge-status-{{ sprint['status'] }}">{{ sprint['status'] }}</span></h1>
     </div>
   </div>
   <a class="btn btn-outline" href="{{ url_for('reports.view_report', sprint_id=sprint['id']) }}">Sprint report</a>
@@ -33,38 +32,19 @@
 </div>
 
 <div class="sprint-stats" style="margin-bottom:8px">
-  <div class="stat">
-    <div class="num">{{ planned_hours }}</div>
-    <div class="label">Planned hours</div>
-  </div>
-  <div class="stat">
-    <div class="num">{{ "%.1f"|format(total_logged) }}</div>
-    <div class="label">Hours logged</div>
-  </div>
-  <div class="stat">
-    <div class="num">{{ sprint['start_date'] or '—' }}</div>
-    <div class="label">Started</div>
-  </div>
-  <div class="stat">
-    <div class="num">{{ sprint['end_date'] or '—' }}</div>
-    <div class="label">Target end</div>
-  </div>
-  <div class="stat">
-    <div class="num">{{ scrum_master['name'] if scrum_master else '—' }}</div>
-    <div class="label">Scrum master</div>
-  </div>
-  <div class="stat">
-    <div class="num">{{ sprint['product_owner_email'] or '—' }}</div>
-    <div class="label">Product owner</div>
-  </div>
+  <div class="stat"><div class="num">{{ planned_hours }}</div><div class="label">Planned hours</div></div>
+  <div class="stat"><div class="num">{{ "%.1f"|format(total_logged) }}</div><div class="label">Hours logged</div></div>
+  <div class="stat"><div class="num">{{ sprint['start_date'] or '—' }}</div><div class="label">Started</div></div>
+  <div class="stat"><div class="num">{{ sprint['end_date'] or '—' }}</div><div class="label">Target end</div></div>
+  <div class="stat"><div class="num">{{ scrum_master['name'] if scrum_master else '—' }}</div><div class="label">Scrum master</div></div>
+  <div class="stat"><div class="num">{{ sprint['product_owner_email'] or '—' }}</div><div class="label">Product owner</div></div>
 </div>
 
 <div class="chart-card-large">
   <div class="chart-card-head">
     <div>
       <h3>Burndown &amp; forecast</h3>
-      <p class="hint" style="margin:0">Remaining work vs. the ideal pace, with a forecast of where the sprint is headed.
-      </p>
+      <p class="hint" style="margin:0">Remaining work vs. the ideal pace, with a forecast of where the sprint is headed.</p>
     </div>
   </div>
   <div class="chart-canvas-wrap-lg"><canvas id="burndownChart"></canvas></div>
@@ -73,11 +53,7 @@
     <span><span class="sw" style="background:#EF5A0C"></span> Actual</span>
     <span><span class="sw" style="background:#3B6E8F"></span> Forecast</span>
   </div>
-  <p class="chart-note"><strong>How to read it:</strong> Remaining work is the sum, over every task, of its estimate
-    minus the hours logged on it (never below zero). A completed task counts as zero remaining, so finishing a task
-    makes the line drop even if no hours were logged. The forecast is a least-squares trend through the real data
-    points, projected to the end of the sprint; it is a statistical projection, not a trained machine-learning model.
-  </p>
+  <p class="chart-note"><strong>How to read it:</strong> Remaining work is the sum, over every task, of its estimate minus the hours logged on it (never below zero). A completed task counts as zero remaining, so finishing a task makes the line drop even if no hours were logged. The forecast is a least-squares trend through the real data points, projected to the end of the sprint; it is a statistical projection, not a trained machine-learning model.</p>
 </div>
 
 <div class="secondary-charts">
@@ -91,8 +67,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       {% for m in members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
     </div>
-    <p class="chart-note">{{ task_count }} task{{ 's' if task_count != 1 }} total &middot; {{ todo|length }} to do
-      &middot; {{ in_progress|length }} in progress &middot; {{ completed|length }} completed</p>
+    <p class="chart-note">{{ task_count }} task{{ 's' if task_count != 1 }} total &middot; {{ todo|length }} to do &middot; {{ in_progress|length }} in progress &middot; {{ in_review|length }} in review &middot; {{ completed|length }} completed</p>
   </div>
 </div>
 
@@ -101,43 +76,43 @@
 <div class="kanban">
   <div class="kanban-col todo">
     <h3><span class="dot"></span> To Do ({{ todo|length }})</h3>
-    <div class="col-progress-track">
-      <div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%">
-      </div>
-    </div>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in todo %}
-    {% include "_sprint_task_card.html" %}
+      {% include "_sprint_task_card.html" %}
     {% else %}
-    {{ empty_state('Nothing waiting', 'Every task has been started.') }}
+      {{ empty_state('Nothing waiting', 'Every task has been started.') }}
     {% endfor %}
   </div>
   <div class="kanban-col in_progress">
     <h3><span class="dot"></span> In progress ({{ in_progress|length }})</h3>
-    <div class="col-progress-track">
-      <div class="col-progress-fill"
-        style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div>
-    </div>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in in_progress %}
-    {% include "_sprint_task_card.html" %}
+      {% include "_sprint_task_card.html" %}
     {% else %}
-    {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
+      {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
+    {% endfor %}
+  </div>
+  <div class="kanban-col in_review">
+    <h3><span class="dot"></span> In review ({{ in_review|length }})</h3>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%"></div></div>
+    {% for t in in_review %}
+      {% include "_sprint_task_card.html" %}
+    {% else %}
+      {{ empty_state('Nothing in review', 'Send finished work here for a check.') }}
     {% endfor %}
   </div>
   <div class="kanban-col completed">
     <h3><span class="dot"></span> Completed ({{ completed|length }})</h3>
-    <div class="col-progress-track">
-      <div class="col-progress-fill" style="width:{{ pct_complete }}%"></div>
-    </div>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%"></div></div>
     {% for t in completed %}
-    {% include "_sprint_task_card.html" %}
+      {% include "_sprint_task_card.html" %}
     {% else %}
-    {{ empty_state('Nothing completed yet', 'Finished tasks land here.') }}
+      {{ empty_state('Nothing completed yet', 'Finished tasks land here.') }}
     {% endfor %}
   </div>
 </div>
 
-<p class="breadcrumb"><a href="{{ url_for('boards.view_board', board_id=board['id']) }}">&larr; Back to {{ board['name']
-    }}</a></p>
+<p class="breadcrumb"><a href="{{ url_for('boards.view_board', board_id=board['id']) }}">&larr; Back to {{ board['name'] }}</a></p>
 
 <script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='js/charts.js') }}"></script>

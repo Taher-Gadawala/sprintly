@@ -20,8 +20,9 @@
     {% if sprint['status'] == 'active' %}
       {% if can_move %}
       {% if t['stage'] == 'todo' %}{% set moves = [('in_progress', 'Start')] %}
-      {% elif t['stage'] == 'in_progress' %}{% set moves = [('completed', 'Mark completed'), ('todo', 'Back to To Do')] %}
-      {% else %}{% set moves = [('in_progress', 'Reopen')] %}{% endif %}
+      {% elif t['stage'] == 'in_progress' %}{% set moves = [('in_review', 'Send to review'), ('todo', 'Back to To Do')] %}
+      {% elif t['stage'] == 'in_review' %}{% set moves = [('completed', 'Mark completed'), ('in_progress', 'Back to In progress')] %}
+      {% else %}{% set moves = [('in_review', 'Reopen')] %}{% endif %}
       {% for target, label in moves %}
       <form method="POST" action="{{ url_for('tasks.move_task', task_id=t['id']) }}" class="inline-form">
         <input type="hidden" name="to" value="{{ target }}">
