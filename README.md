@@ -1,29 +1,72 @@
-# MA_Wednesday3pm_Team4
+# MA_Wednesday3pm_Team4: Sprintly
 
-FIT2101 S2 2026 group repository.
+FIT2101 S2 2026 group repository (Team KODIT).
 
-## Team
+Sprintly is a scrum board for software teams, built with Flask, Jinja and SQLite. It has boards with a backlog and sprint columns (To Do, In Progress, Completed), sprint planning, time logging, burndown and effort charts, sprint reports, role-based permissions and invitations by email.
 
-Scrum master - Chester Ng
-Deputy Scrum master - Hah Haw En
-Project Manager - Taher Yusufali
-Chief Software Testing Manager - Jonathan Che 
-Chief Backend Developer - Aung Myo Sett
-Chief Frontend Developer - Naing Bhone Htet
+## Team (Sprint 2)
 
+- Scrum Master: Hah Haw En
+- Deputy Scrum Master: Chester Ng
+- Project Manager: Taher Yusufali Gadawala
+- Chief Software Testing Manager: Aung Myo Sett
+- Chief Backend Developer: Jonathan Che
+- Chief Frontend Developer: Naing Bhone Htet
 
-## Getting Started
+## Run the app
 
-1. Clone this repository.
-2. Create a branch for your work.
-3. Commit regularly with clear messages.
-4. Open a merge request when your work is ready for review.
+The app is in the `sprintly_app` folder.
 
-## Repository Structure
+```bash
+cd sprintly_app
+python -m venv .venv
+source .venv/Scripts/activate        # Mac/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env                 # then fill in the values (see Settings below)
+python app.py
+```
 
-Update this section as your project grows.
+Open http://127.0.0.1:5000
+
+- **Demo data:** `python seed.py --demo` creates demo accounts (admin@demo.com, manager@demo.com, member1@demo.com to member3@demo.com, all with the password `password123`). Use these on your own computer only.
+- **First real admin:** `flask --app app create-admin`
+
+## Settings (`sprintly_app/.env`)
+
+Copy `.env.example` to `.env`. It is git-ignored and must never be committed.
+
+- `SECRET_KEY`: a long random text.
+- `FLASK_DEBUG`: leave at `0`. Set `1` on your own computer to print invite links in the terminal instead of emailing them.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`: email settings used to send invite links (for example Gmail with an App Password).
+
+## Run the tests
+
+```bash
+cd sprintly_app
+python -m pytest
+```
+
+## Repository structure
+
+- `sprintly_app/`: the application
+  - `app.py`, `auth.py`, `database.py`, `stats.py`, `reports.py`: app setup, permissions, database and chart/report calculations
+  - `blueprints/`: the page routes (boards, tasks, sprints, team, groups)
+  - `templates/`, `static/`: pages, styles and scripts
+  - `migrations/`: numbered database upgrades that run when the app starts
+  - `tests/`: the automated tests
+- `.gitlab-ci.yml`: runs the tests in GitLab
+
+## Git workflow
+
+- Branches: `main` (stable) and `dev` (integration). Work happens on `feature/FS2101-<number>-<short-name>`.
+- Nobody commits directly to `main` or `dev`. Every branch is merged into `dev` with a merge request that a different team member reviews.
+- Commit messages look like `type: what changed (FS2101-123)`, where type is feat, fix, refactor, test, docs, style or chore.
+- At the end of a sprint `dev` is merged into `main` and tagged (Sprint 2 is `Sprint-02`).
+
+## Documents
+
+The project plan, risk register and AI usage log are in the team Google Drive folder. The product and sprint backlogs are in the Jira project FS2101.
 
 ## Notes
 
-Keep your project work, documentation, setup instructions, and relevant artefacts in this repository.
-Do not share this repository outside your group and the teaching team.
+Do not share this repository outside the group and the teaching team.
