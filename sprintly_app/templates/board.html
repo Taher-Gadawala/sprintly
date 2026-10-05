@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
 {% block title %}{{ board['name'] }} · Sprintly{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -101,7 +102,7 @@
       {% for t in backlog %}
         {% include "_backlog_task_card.html" %}
       {% else %}
-        <p class="hint">Nothing in the backlog yet.</p>
+        {{ empty_state('Backlog is empty', 'Use + Add task to capture the first idea.') }}
       {% endfor %}
     </div>
   </div>
@@ -246,7 +247,7 @@
       {% for t in todo %}
         {% include "_sprint_task_card.html" %}
       {% else %}
-        <p class="hint">Nothing waiting to start.</p>
+        {{ empty_state('Nothing waiting', 'Every task has been started.') }}
       {% endfor %}
     </div>
   </div>
@@ -261,7 +262,7 @@
       {% for t in in_progress %}
         {% include "_sprint_task_card.html" %}
       {% else %}
-        <p class="hint">Nothing in progress.</p>
+        {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
       {% endfor %}
     </div>
   </div>
@@ -282,7 +283,7 @@
       {% for t in completed %}
         {% include "_sprint_task_card.html" %}
       {% else %}
-        <p class="hint">Nothing completed yet.</p>
+        {{ empty_state('Nothing completed yet', 'Finished tasks land here.') }}
       {% endfor %}
     </div>
   </div>

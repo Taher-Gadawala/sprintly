@@ -1,3 +1,4 @@
+{% from "_macros.html" import empty_state %}
 {# Time entries for one task. People can edit/delete THEIR OWN entries while the sprint they were logged in is active (FS2101-165). #}
 {% if time_entries %}
 <table class="entries-table">
@@ -30,5 +31,5 @@
   </tbody>
 </table>
 {% else %}
-<p class="hint">No time logged on this task yet.</p>
+{{ empty_state('No time logged yet', 'The assignee can log time from the sprint board.') }}
 {% endif %}

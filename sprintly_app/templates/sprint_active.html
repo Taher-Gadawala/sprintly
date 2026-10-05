@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
 {% block title %}{{ sprint['name'] }} · Sprintly{% endblock %}
 {% block content %}
 {% set r = 26 %}
@@ -79,7 +80,7 @@
     {% for t in todo %}
       {% include "_sprint_task_card.html" %}
     {% else %}
-      <p class="hint">Nothing waiting to start.</p>
+      {{ empty_state('Nothing waiting', 'Every task has been started.') }}
     {% endfor %}
   </div>
   <div class="kanban-col in_progress">
@@ -88,7 +89,7 @@
     {% for t in in_progress %}
       {% include "_sprint_task_card.html" %}
     {% else %}
-      <p class="hint">Nothing in progress.</p>
+      {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
     {% endfor %}
   </div>
   <div class="kanban-col completed">
@@ -97,7 +98,7 @@
     {% for t in completed %}
       {% include "_sprint_task_card.html" %}
     {% else %}
-      <p class="hint">Nothing completed yet.</p>
+      {{ empty_state('Nothing completed yet', 'Finished tasks land here.') }}
     {% endfor %}
   </div>
 </div>
