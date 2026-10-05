@@ -13,6 +13,7 @@ import csrf
 import database as db
 import timeutil
 from auth import can_create_task, can_edit_task, current_user, sidebar_nav
+import reports
 from blueprints import auth_routes, dashboard, groups, boards, tasks, sprints, team, task_views
 
 
@@ -38,7 +39,7 @@ def create_app(config=None):
     csrf.init_app(app)
     db.init_db()      # creates missing tables and applies pending migrations
 
-    for module in (auth_routes, dashboard, groups, boards, tasks, sprints, team, task_views):
+    for module in (auth_routes, dashboard, groups, boards, tasks, sprints, team, task_views, reports):
         app.register_blueprint(module.bp)
 
     app.jinja_env.globals["can_edit_task"] = can_edit_task       # templates ask the SAME function as the routes
