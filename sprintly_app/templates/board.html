@@ -28,7 +28,7 @@
       <button class="btn btn-outline" type="submit">Regenerate tag</button>
     </form>
     <form method="POST" action="{{ url_for('boards.delete_board', board_id=board['id']) }}" class="inline-form"
-          onsubmit="return confirm('Delete this board? This cannot be undone from here.');">
+          data-confirm="Delete this board? This cannot be undone from here.">
       <button class="btn btn-danger" type="submit">Delete board</button>
     </form>
     {% endif %}
@@ -169,7 +169,7 @@
       {% endif %}
       {% if can_run_planning %}
       <form method="POST" action="{{ url_for('sprints.start_sprint', sprint_id=planning_sprint['id']) }}" style="margin-top:8px"
-            onsubmit="return confirm('Start this sprint? The backlog snapshot will be locked in.');">
+            data-confirm="Start this sprint? The backlog snapshot will be locked in.">
         <button class="btn btn-primary btn-block btn-sm" type="submit">Start sprint &rarr;</button>
       </form>
       {% endif %}

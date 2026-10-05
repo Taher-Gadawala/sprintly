@@ -40,7 +40,7 @@
       <a href="{{ url_for('boards.view_board', board_id=b['id']) }}" class="btn btn-outline btn-sm">Open</a>
       {% if can_manage %}
       <form method="POST" action="{{ url_for('boards.delete_board', board_id=b['id']) }}" class="inline-form"
-            onsubmit="return confirm('Delete board \'{{ b['name'] }}\'? This cannot be undone from here.');">
+            data-confirm="Delete board '{{ b['name'] }}'? This cannot be undone from here.">
         <button class="btn btn-danger btn-sm" type="submit">Delete</button>
       </form>
       {% endif %}

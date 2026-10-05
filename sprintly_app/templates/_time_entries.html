@@ -20,7 +20,7 @@
           </form>
         </details>
         <form method="POST" action="{{ url_for('tasks.delete_time_entry', log_id=e['id']) }}" class="inline-form"
-              onsubmit="return confirm('Delete this time entry?');">
+              data-confirm="Delete this time entry?">
           <button class="btn btn-outline btn-sm" type="submit">Delete</button>
         </form>
         {% endif %}

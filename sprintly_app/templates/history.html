@@ -7,7 +7,7 @@
     <h1>History log</h1>
   </div>
   <form method="POST" action="{{ url_for('groups.purge_history', group_id=group['id']) }}"
-        onsubmit="return confirm('Permanently remove deletion records older than 1 month?');">
+        data-confirm="Permanently remove deletion records older than 1 month?">
     <button class="btn btn-outline" type="submit">Purge deletions older than 1 month</button>
   </form>
 </div>

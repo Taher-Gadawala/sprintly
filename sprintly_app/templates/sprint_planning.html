@@ -40,7 +40,7 @@
       </div>
     </details>
     <form method="POST" action="{{ url_for('sprints.start_sprint', sprint_id=sprint['id']) }}"
-          onsubmit="return confirm('Start this sprint? The backlog snapshot will be locked in.');">
+          data-confirm="Start this sprint? The backlog snapshot will be locked in.">
       <button class="btn btn-primary" type="submit">Start sprint &rarr;</button>
     </form>
   </div>
