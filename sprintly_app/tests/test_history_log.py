@@ -12,8 +12,10 @@ def test_stage_moves_are_logged_for_the_assignee_too(world, login, make_sprint, 
     tid = make_task("T", assignee=world["m1"], sprint_id=sprint, stage="todo")
     client = login("member1@demo.com")
     client.post(f"/tasks/{tid}/move", data={"to": "in_progress"})
+    client.post(f"/tasks/{tid}/move", data={"to": "in_review"})
     client.post(f"/tasks/{tid}/move", data={"to": "completed"})
-    assert _actions("task", tid) == ["moved from todo to in progress", "moved from in progress to completed"]
+    assert _actions("task", tid) == ["moved from todo to in progress", "moved from in progress to in review",
+                                     "moved from in review to completed"]
 
 
 def test_manager_override_is_marked(world, login, make_sprint, make_task):

@@ -25,6 +25,7 @@ def test_a_whole_sprint_from_planning_to_report(world, login):
     assert priya.post(f"/tasks/{ids['Login page']}/move", data={"to": "in_progress"}).status_code == 403
     sam.post(f"/tasks/{ids['Login page']}/move", data={"to": "in_progress"})
     sam.post(f"/tasks/{ids['Login page']}/log_time", data={"hours": "3"})
+    sam.post(f"/tasks/{ids['Login page']}/move", data={"to": "in_review"})
     sam.post(f"/tasks/{ids['Login page']}/move", data={"to": "completed"})
     priya.post(f"/tasks/{ids['Charts']}/move", data={"to": "in_progress"})
     priya.post(f"/tasks/{ids['Charts']}/log_time", data={"hours": "2"})
@@ -46,7 +47,7 @@ def test_a_whole_sprint_from_planning_to_report(world, login):
     report = manager.get(f"/sprints/{sprint}/report").get_data(as_text=True)
     assert "Login page" in report and "Charts" in report and "33%" in report
     actions = [r["action"] for r in db.query("SELECT action FROM history_log WHERE entity_type='task' AND entity_id=?", (ids["Login page"],))]
-    assert "logged 3h" in actions and "moved from in progress to completed" in actions
+    assert "logged 3h" in actions and "moved from in review to completed" in actions
 
 
 def test_every_post_route_rejects_requests_without_a_csrf_token(csrf_app):

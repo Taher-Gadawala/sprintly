@@ -5,14 +5,14 @@ from tests.conftest import future, task_row
 
 def _setup(world, make_sprint, make_task, assignee="m2"):
     sprint = make_sprint(status="active")
-    return make_task("Theirs", assignee=world[assignee] if assignee else None, sprint_id=sprint, stage="in_progress")
+    return make_task("Theirs", assignee=world[assignee] if assignee else None, sprint_id=sprint, stage="in_review")       # Completed is only reachable from In review
 
 
 def test_other_member_cannot_complete_someone_elses_task(world, login, make_sprint, make_task):
     tid = _setup(world, make_sprint, make_task)             # assigned to member 2
     resp = login("member1@demo.com").post(f"/tasks/{tid}/move", data={"to": "completed"})
     assert resp.status_code == 403
-    assert task_row(tid)["stage"] == "in_progress"
+    assert task_row(tid)["stage"] == "in_review"
 
 
 def test_assignee_can_complete_their_own_task(world, login, make_sprint, make_task):
