@@ -24,10 +24,8 @@
     </div>
   </div>
   {% if sprint['status'] == 'active' and can_run %}
-  <form method="POST" action="{{ url_for('sprints.complete_sprint', sprint_id=sprint['id']) }}"
-        onsubmit="return confirm('Complete this sprint? The active board will stop accepting stage changes.');">
-    <button class="btn btn-primary" type="submit">Complete sprint</button>
-  </form>
+  {% set complete_target = sprint %}
+  <div style="min-width:240px">{% include "_complete_sprint_form.html" %}</div>
   {% endif %}
 </div>
 

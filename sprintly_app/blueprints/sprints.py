@@ -107,8 +107,12 @@ def view_sprint(sprint_id):
     total_logged = stats.sprint_logged_hours(sprint_id)
     planned_hours = stats.sprint_planned_hours(sprint_id)
     pct_complete = round(100 * len(completed) / len(tasks)) if tasks else 0
+    planning_sprint = db.query(
+        "SELECT * FROM sprints WHERE board_id=? AND status='planning' ORDER BY created_at DESC, id DESC LIMIT 1",
+        (board["id"],), one=True,
+    )
     return render_template(
-        "sprint_active.html",
+        "sprint_active.html", planning_sprint=planning_sprint,
         member_effort=stats.effort_by_member(sprint_id), board_effort=stats.effort_by_member_board(board["id"]),
         sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
         members=members, scrum_master=scrum_master, total_logged=total_logged, planned_hours=planned_hours,
