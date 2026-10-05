@@ -562,3 +562,6 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 @media (pointer: coarse) {
   .btn, select, input[type="text"], input[type="search"], input[type="number"], input[type="date"] { min-height: 42px; }
 }
+
+/* ---------- chart fallback message ---------- */
+.chart-error { display: flex; align-items: center; justify-content: center; height: 100%; margin: 0; padding: 12px; text-align: center; color: var(--ink-soft); font-size: .9rem; border: 1.5px dashed var(--border); border-radius: 8px; }
