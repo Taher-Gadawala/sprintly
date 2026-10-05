@@ -107,8 +107,12 @@ def view_sprint(sprint_id):
     total_logged = stats.sprint_logged_hours(sprint_id)
     planned_hours = stats.sprint_planned_hours(sprint_id)
     pct_complete = round(100 * len(completed) / len(tasks)) if tasks else 0
+    planning_sprint = db.query(
+        "SELECT * FROM sprints WHERE board_id=? AND status='planning' ORDER BY created_at DESC, id DESC LIMIT 1",
+        (board["id"],), one=True,
+    )
     return render_template(
-        "sprint_active.html",
+        "sprint_active.html", planning_sprint=planning_sprint,
         member_effort=stats.effort_by_member(sprint_id), board_effort=stats.effort_by_member_board(board["id"]),
         sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
         members=members, scrum_master=scrum_master, total_logged=total_logged, planned_hours=planned_hours,
@@ -128,6 +132,9 @@ def add_sprint_member(sprint_id):
     uid = request.form.get("user_id")
     if uid and uid.isdigit() and int(uid) in {m["id"] for m in group_members(board["group_id"])}:
         db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sprint_id, int(uid)))
+        person = db.query("SELECT name FROM users WHERE id=?", (int(uid),), one=True)
+        db.log_history("sprint", sprint_id, sprint["name"], f"added {person['name']} to the sprint",
+                       current_user()["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
 
@@ -157,6 +164,11 @@ def edit_sprint(sprint_id):
         "UPDATE sprints SET name=?, scrum_master_id=?, end_date=?, product_owner_email=? WHERE id=?",
         (name, scrum_master_id, end_date, product_owner_email, sprint_id),
     )
+    db.log_history("sprint", sprint_id, name, "details updated", user["id"], board["group_id"])
+    if scrum_master_id != sprint["scrum_master_id"]:
+        sm = db.query("SELECT name FROM users WHERE id=?", (scrum_master_id,), one=True) if scrum_master_id else None
+        db.log_history("sprint", sprint_id, name, f"Scrum Master changed to {sm['name'] if sm else 'nobody'}",
+                       user["id"], board["group_id"])
     flash("Sprint details updated.", "success")
     return redirect(back)
 
@@ -210,10 +222,45 @@ def complete_sprint(sprint_id):
     if sprint["status"] != "active":
         flash("Only an active sprint can be completed.", "error")
         return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
-    # completed_at records WHEN it finished; end_date stays the original target
-    # so the ideal burndown line is not rewritten after the fact.
-    db.execute("UPDATE sprints SET status='completed', completed_at=datetime('now') WHERE id=?", (sprint_id,))
+    # What happens to tasks that did not get finished? By default they go back
+    # to the backlog; the Scrum Master can instead move them into the next
+    # planning sprint. Never silently left behind in a closed sprint.
+    carry = request.form.get("carry", "backlog")
+    target = None
+    if carry == "next":
+        target = db.query(
+            "SELECT * FROM sprints WHERE board_id=? AND status='planning' ORDER BY created_at DESC, id DESC LIMIT 1",
+            (board["id"],), one=True,
+        )
+        if target is None:
+            flash("There is no planning sprint to move the unfinished tasks into. Plan a sprint first, or return them to the backlog.", "error")
+            return redirect(request.referrer or url_for("sprints.view_sprint", sprint_id=sprint_id))
+    unfinished = db.query(
+        "SELECT id, title FROM tasks WHERE sprint_id=? AND deleted_at IS NULL AND stage != 'completed'", (sprint_id,)
+    )
+
+    # One transaction: either the sprint closes AND its tasks move, or nothing changes.
+    with db.connection() as conn:
+        # completed_at records WHEN it finished; end_date stays the original target
+        # so the ideal burndown line is not rewritten after the fact.
+        conn.execute("UPDATE sprints SET status='completed', completed_at=datetime('now') WHERE id=?", (sprint_id,))
+        for t in unfinished:
+            conn.execute(
+                "UPDATE tasks SET sprint_id=?, stage='todo', completed_at=NULL WHERE id=?",
+                (target["id"] if target else None, t["id"]),
+            )
+            conn.execute(
+                "INSERT INTO sprint_carryover (task_id, from_sprint_id, to_sprint_id) VALUES (?, ?, ?)",
+                (t["id"], sprint_id, target["id"] if target else None),
+            )
+
     db.log_history("sprint", sprint_id, sprint["name"], "completed", user["id"], board["group_id"])
+    destination = f"sprint {target['name']}" if target else "the backlog"
+    for t in unfinished:
+        db.log_history("task", t["id"], t["title"], f"carried over from {sprint['name']} to {destination}",
+                       user["id"], board["group_id"])
+    if unfinished:
+        flash(f"{len(unfinished)} unfinished task(s) moved to {destination}.", "success")
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
 

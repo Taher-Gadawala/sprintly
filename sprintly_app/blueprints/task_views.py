@@ -26,8 +26,9 @@ def view_task(task_id):
         (task_id,), one=True,
     )
     time_entries = db.query(
-        """SELECT l.*, u.name AS user_name FROM time_logs l
+        """SELECT l.*, u.name AS user_name, s.status AS sprint_status FROM time_logs l
            LEFT JOIN users u ON u.id = l.user_id
+           LEFT JOIN sprints s ON s.id = l.sprint_id
            WHERE l.task_id = ? ORDER BY l.created_at DESC""",
         (task_id,),
     )

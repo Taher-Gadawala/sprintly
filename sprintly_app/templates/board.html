@@ -274,10 +274,8 @@
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%;background:var(--stage-done)"></div></div>
     {% if can_run_active %}
     <div class="board-column-actions">
-      <form method="POST" action="{{ url_for('sprints.complete_sprint', sprint_id=active_sprint['id']) }}"
-            onsubmit="return confirm('Complete this sprint? The board will stop accepting stage changes.');">
-        <button class="btn btn-primary btn-block btn-sm" type="submit">Complete sprint</button>
-      </form>
+      {% set complete_target = active_sprint %}
+      {% include "_complete_sprint_form.html" %}
     </div>
     {% endif %}
     <div class="board-column-body">

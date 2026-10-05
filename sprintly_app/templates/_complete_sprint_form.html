@@ -1,0 +1,13 @@
+{# Needs: complete_target (the sprint), todo, in_progress, and optionally planning_sprint #}
+{% set unfinished = todo|length + in_progress|length %}
+<form method="POST" action="{{ url_for('sprints.complete_sprint', sprint_id=complete_target['id']) }}"
+      onsubmit="return confirm('Complete this sprint? {{ unfinished }} unfinished task(s) will be carried over, and the board will stop accepting stage changes.');">
+  {% if unfinished %}
+  <label class="hint" style="display:block;margin-bottom:4px">{{ unfinished }} unfinished task{{ 's' if unfinished != 1 }}:</label>
+  <select name="carry" style="width:100%;margin-bottom:8px">
+    <option value="backlog">Return to the backlog</option>
+    {% if planning_sprint %}<option value="next">Move to the next sprint ({{ planning_sprint['name'] }})</option>{% endif %}
+  </select>
+  {% endif %}
+  <button class="btn btn-primary btn-block btn-sm" type="submit">Complete sprint</button>
+</form>
