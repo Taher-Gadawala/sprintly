@@ -67,11 +67,14 @@
     <div class="container">
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-          <div style="margin-top:20px">
+        <div class="toast-stack" role="status" aria-live="polite">
           {% for category, message in messages %}
-            <div class="flash flash-{{ category }}">{{ message }}</div>
-          {% endfor %}
+          <div class="toast toast-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" class="toast-close" aria-label="Dismiss">&times;</button>
           </div>
+          {% endfor %}
+        </div>
         {% endif %}
       {% endwith %}
 
@@ -79,5 +82,6 @@
     </div>
   </main>
   <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
 </body>
 </html>

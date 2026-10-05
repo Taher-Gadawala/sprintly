@@ -520,3 +520,21 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 /* ---------- board filter bar ---------- */
 .filter-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
 .filter-bar input[type="search"] { min-width: 200px; }
+
+/* ---------- toasts (flash messages) ---------- */
+.toast-stack { position: fixed; top: 16px; right: 16px; z-index: 1000; display: grid; gap: 8px; width: min(380px, calc(100vw - 32px)); }
+.toast { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 12px 14px; border-radius: 10px;
+         background: var(--surface); border-left: 4px solid var(--ink-soft); box-shadow: 0 6px 24px rgba(30,27,24,.18); font-size: .9rem;
+         animation: toast-in .2s ease-out; transition: opacity .3s, transform .3s; }
+.toast-success { border-left-color: var(--success); }
+.toast-error { border-left-color: var(--danger); }
+.toast-warning { border-left-color: var(--medium); }
+.toast-hide { opacity: 0; transform: translateX(20px); }
+.toast-close { background: none; border: 0; font-size: 1.2rem; line-height: 1; cursor: pointer; color: var(--ink-soft); padding: 0 2px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- confirm dialog ---------- */
+.confirm-dialog { border: 0; border-radius: 12px; padding: 22px; max-width: 400px; width: calc(100vw - 40px); box-shadow: 0 12px 40px rgba(30,27,24,.3); }
+.confirm-dialog::backdrop { background: rgba(30,27,24,.45); }
+.confirm-text { margin: 0 0 18px; font-size: .98rem; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
