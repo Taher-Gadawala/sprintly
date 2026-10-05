@@ -210,10 +210,45 @@ def complete_sprint(sprint_id):
     if sprint["status"] != "active":
         flash("Only an active sprint can be completed.", "error")
         return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
-    # completed_at records WHEN it finished; end_date stays the original target
-    # so the ideal burndown line is not rewritten after the fact.
-    db.execute("UPDATE sprints SET status='completed', completed_at=datetime('now') WHERE id=?", (sprint_id,))
+    # What happens to tasks that did not get finished? By default they go back
+    # to the backlog; the Scrum Master can instead move them into the next
+    # planning sprint. Never silently left behind in a closed sprint.
+    carry = request.form.get("carry", "backlog")
+    target = None
+    if carry == "next":
+        target = db.query(
+            "SELECT * FROM sprints WHERE board_id=? AND status='planning' ORDER BY created_at DESC, id DESC LIMIT 1",
+            (board["id"],), one=True,
+        )
+        if target is None:
+            flash("There is no planning sprint to move the unfinished tasks into. Plan a sprint first, or return them to the backlog.", "error")
+            return redirect(request.referrer or url_for("sprints.view_sprint", sprint_id=sprint_id))
+    unfinished = db.query(
+        "SELECT id, title FROM tasks WHERE sprint_id=? AND deleted_at IS NULL AND stage != 'completed'", (sprint_id,)
+    )
+
+    # One transaction: either the sprint closes AND its tasks move, or nothing changes.
+    with db.connection() as conn:
+        # completed_at records WHEN it finished; end_date stays the original target
+        # so the ideal burndown line is not rewritten after the fact.
+        conn.execute("UPDATE sprints SET status='completed', completed_at=datetime('now') WHERE id=?", (sprint_id,))
+        for t in unfinished:
+            conn.execute(
+                "UPDATE tasks SET sprint_id=?, stage='todo', completed_at=NULL WHERE id=?",
+                (target["id"] if target else None, t["id"]),
+            )
+            conn.execute(
+                "INSERT INTO sprint_carryover (task_id, from_sprint_id, to_sprint_id) VALUES (?, ?, ?)",
+                (t["id"], sprint_id, target["id"] if target else None),
+            )
+
     db.log_history("sprint", sprint_id, sprint["name"], "completed", user["id"], board["group_id"])
+    destination = f"sprint {target['name']}" if target else "the backlog"
+    for t in unfinished:
+        db.log_history("task", t["id"], t["title"], f"carried over from {sprint['name']} to {destination}",
+                       user["id"], board["group_id"])
+    if unfinished:
+        flash(f"{len(unfinished)} unfinished task(s) moved to {destination}.", "success")
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
 
