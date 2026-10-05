@@ -132,6 +132,9 @@ def add_sprint_member(sprint_id):
     uid = request.form.get("user_id")
     if uid and uid.isdigit() and int(uid) in {m["id"] for m in group_members(board["group_id"])}:
         db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sprint_id, int(uid)))
+        person = db.query("SELECT name FROM users WHERE id=?", (int(uid),), one=True)
+        db.log_history("sprint", sprint_id, sprint["name"], f"added {person['name']} to the sprint",
+                       current_user()["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
 
@@ -161,6 +164,11 @@ def edit_sprint(sprint_id):
         "UPDATE sprints SET name=?, scrum_master_id=?, end_date=?, product_owner_email=? WHERE id=?",
         (name, scrum_master_id, end_date, product_owner_email, sprint_id),
     )
+    db.log_history("sprint", sprint_id, name, "details updated", user["id"], board["group_id"])
+    if scrum_master_id != sprint["scrum_master_id"]:
+        sm = db.query("SELECT name FROM users WHERE id=?", (scrum_master_id,), one=True) if scrum_master_id else None
+        db.log_history("sprint", sprint_id, name, f"Scrum Master changed to {sm['name'] if sm else 'nobody'}",
+                       user["id"], board["group_id"])
     flash("Sprint details updated.", "success")
     return redirect(back)
 
