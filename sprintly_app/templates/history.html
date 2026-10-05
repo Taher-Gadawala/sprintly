@@ -12,6 +12,15 @@
   </form>
 </div>
 
+<form method="GET" class="filter-bar" style="margin-bottom:14px">
+  <select name="type" aria-label="Filter by type">
+    <option value="">All activity</option>
+    {% for k in ['task', 'sprint', 'board', 'group'] %}<option value="{{ k }}" {{ 'selected' if request.args.get('type') == k }}>{{ k|capitalize }}s</option>{% endfor %}
+  </select>
+  <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+  {% if request.args.get('type') %}<a class="btn btn-outline btn-sm" href="{{ url_for('groups.group_history', group_id=group['id']) }}">Clear</a>{% endif %}
+</form>
+
 {% if entries %}
 <table>
   <thead>
@@ -20,7 +29,7 @@
   <tbody>
     {% for e in entries %}
     <tr>
-      <td>{{ e['timestamp'] }}{% if e['action']=='deleted' and e['timestamp'] < cutoff %} <span class="hint">(eligible for purge)</span>{% endif %}</td>
+      <td>{{ e['timestamp']|kl }}{% if e['action']=='deleted' and e['timestamp'] < cutoff %} <span class="hint">(eligible for purge)</span>{% endif %}</td>
       <td>{{ e['user_name'] or '—' }}</td>
       <td style="text-transform:capitalize">{{ e['action'] }}</td>
       <td style="text-transform:capitalize">{{ e['entity_type'] }}</td>
