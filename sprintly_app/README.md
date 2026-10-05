@@ -1,33 +1,33 @@
-# Sprintly
+# Sprintly (the app)
 
-Flask + SQLite scrum board (FIT2101, Team KODIT).
+The Flask + SQLite scrum board for FIT2101 Team KODIT. The team, the Git workflow and the documents are described in the README one folder up (the repository README).
 
 ## Run it
-```
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\\Scripts\\activate
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate        # Mac/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env                                    # then set SECRET_KEY
+cp .env.example .env                 # then fill in the values (see Configuration)
 python app.py
 ```
 
+Open http://127.0.0.1:5000
+
 ## Test it
-```
-pytest
-```
-Every test uses its own temporary database, so it never touches `instance/scrumboard.db`.
 
-## Team workflow (FIT2101 git policy)
+```bash
+python -m pytest
+```
 
-- Branches: `main` (releases) <- `dev` (integration) <- `feature/FS2101-<number>-<short-name>`.
-- Never commit to `main` or `dev` directly. Open a merge request from your feature branch into `dev`.
-- Every commit message is `type: what changed (FS2101-<number>)`, where type is one of
-  `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`.
-- A merge request needs a review (the Testing Manager or another developer) and a green `pytest` run.
-- Before you push: `pytest`. Log time on the Jira ticket. Log every AI interaction in the AI Usage Log.
-- Never commit `.env`, anything under `instance/`, or any `*.db` file (the `.gitignore` and
-  `tests/test_repo_hygiene.py` protect you, but check `git status` anyway).
+Every test uses its own temporary database, so tests never touch `instance/scrumboard.db`.
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Important settings: `SECRET_KEY`, `FLASK_DEBUG` (leave `0`), and the `SMTP_*`
-values used to send invite emails. First admin: `flask --app app create-admin`. Demo data only: `python seed.py --demo`.
+`.env` is git-ignored and must never be committed. Important settings: `SECRET_KEY`, `FLASK_DEBUG` (leave `0`), and the `SMTP_*` values used to send invite emails.
+
+## Useful commands
+
+- Demo data (local use only): `python seed.py --demo`
+- First real admin: `flask --app app create-admin`
+- Reset the local database: `rm instance/scrumboard.db`

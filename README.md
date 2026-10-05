@@ -2,7 +2,7 @@
 
 FIT2101 S2 2026 group repository (Team KODIT).
 
-Sprintly is a scrum board for software teams, built with Flask, Jinja and SQLite. It has boards with a backlog and sprint columns (To Do, In Progress, Completed), sprint planning, time logging, burndown and effort charts, sprint reports, role-based permissions and invitations by email.
+Sprintly is a scrum board for software teams, built with Flask, Jinja and SQLite. It has boards with a backlog and sprint columns (To Do, In Progress, In Review, Completed), sprint planning, time logging, burndown and effort charts, sprint reports, role-based permissions and invitations by email.
 
 ## Team (Sprint 2)
 
@@ -27,7 +27,8 @@ python app.py
 ```
 
 Open http://127.0.0.1:5000
-- **Reset database:** Run `rm instance/scrumboard.db` followed by the seed command below to completely wipe the existing database and start fresh.
+
+- **Reset database:** inside the sprintly_app folder, run rm instance/scrumboard.db (this deletes all local data), then seed again with the next line.
 - **Demo data:** `python seed.py --demo` creates demo accounts (admin@demo.com, manager@demo.com, member1@demo.com to member3@demo.com, all with the password `password123`). Use these on your own computer only.
 - **First real admin:** `flask --app app create-admin`
 
