@@ -27,7 +27,7 @@ python app.py
 ```
 
 Open http://127.0.0.1:5000
-
+- **Reset database:** Run `rm instance/scrumboard.db` followed by the seed command below to completely wipe the existing database and start fresh.
 - **Demo data:** `python seed.py --demo` creates demo accounts (admin@demo.com, manager@demo.com, member1@demo.com to member3@demo.com, all with the password `password123`). Use these on your own computer only.
 - **First real admin:** `flask --app app create-admin`
 
