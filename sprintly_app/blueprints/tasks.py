@@ -215,3 +215,58 @@ def log_time(task_id):
         (task_id, user["id"], hours, note, task["sprint_id"]),
     )
     return redirect(back)
+
+
+def _own_open_entry(log_id, user):
+    """Load a time entry the current user may change, or stop the request.
+    Rules: only the person who logged it; and only while the sprint it was
+    logged in is still active (a finished sprint's numbers are frozen so the
+    reports and charts cannot be rewritten afterwards)."""
+    log = db.query("SELECT * FROM time_logs WHERE id=?", (log_id,), one=True)
+    if log is None:
+        abort(404)
+    task, board = get_task_or_404(log["task_id"], user=user)       # also checks group visibility
+    if log["user_id"] != user["id"]:
+        abort(403)
+    sprint = db.query("SELECT status FROM sprints WHERE id=?", (log["sprint_id"],), one=True) if log["sprint_id"] else None
+    if sprint is None or sprint["status"] != "active":
+        return log, task, board, False
+    return log, task, board, True
+
+
+@bp.route("/time_logs/<int:log_id>/edit", methods=["POST"])
+@login_required
+def edit_time_entry(log_id):
+    user = current_user()
+    log, task, board, open_ = _own_open_entry(log_id, user)
+    back = request.referrer or url_for("task_views.view_task", task_id=task["id"])
+    if not open_:
+        flash("That sprint has finished, so its time entries can no longer be changed.", "error")
+        return redirect(back)
+    try:
+        hours = validators.parse_hours(request.form.get("hours"))
+    except ValueError as err:
+        flash(str(err), "error")
+        return redirect(back)
+    note = request.form.get("note", "").strip()[:500]
+    db.execute("UPDATE time_logs SET hours=?, note=? WHERE id=?", (hours, note, log_id))
+    db.log_history("task", task["id"], task["title"], f"edited a time entry ({log['hours']:g}h to {hours:g}h)",
+                   user["id"], board["group_id"])
+    flash("Time entry updated.", "success")
+    return redirect(back)
+
+
+@bp.route("/time_logs/<int:log_id>/delete", methods=["POST"])
+@login_required
+def delete_time_entry(log_id):
+    user = current_user()
+    log, task, board, open_ = _own_open_entry(log_id, user)
+    back = request.referrer or url_for("task_views.view_task", task_id=task["id"])
+    if not open_:
+        flash("That sprint has finished, so its time entries can no longer be changed.", "error")
+        return redirect(back)
+    db.execute("DELETE FROM time_logs WHERE id=?", (log_id,))
+    db.log_history("task", task["id"], task["title"], f"deleted a time entry ({log['hours']:g}h)",
+                   user["id"], board["group_id"])
+    flash("Time entry deleted.", "success")
+    return redirect(back)
