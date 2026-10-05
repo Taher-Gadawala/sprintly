@@ -8,7 +8,8 @@ ROOT = os.path.dirname(os.path.dirname(__file__))
 
 
 def _tracked():
-    if not os.path.isdir(os.path.join(ROOT, ".git")):
+    inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT, capture_output=True, text=True)
+    if inside.returncode != 0:
         pytest.skip("not a git checkout")
     return subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
 
