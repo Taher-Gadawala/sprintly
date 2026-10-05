@@ -565,3 +565,8 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 
 /* ---------- chart fallback message ---------- */
 .chart-error { display: flex; align-items: center; justify-content: center; height: 100%; margin: 0; padding: 12px; text-align: center; color: var(--ink-soft); font-size: .9rem; border: 1.5px dashed var(--border); border-radius: 8px; }
+
+/* ---------- your time entries inside the Log time popup ---------- */
+.my-entries { margin-top: 6px; }
+.my-entry { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; padding: 6px 0; border-top: 1px solid var(--border); }
+.my-entry-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }

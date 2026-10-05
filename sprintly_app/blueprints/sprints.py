@@ -6,7 +6,7 @@ import stats
 import timeutil
 import validators
 from auth import login_required, current_user, can_manage_group, can_run_sprint, get_board_or_404, get_sprint_or_404
-from blueprints.boards import group_members
+from blueprints.boards import group_members, my_time_entries
 
 bp = Blueprint("sprints", __name__)
 
@@ -124,6 +124,7 @@ def view_sprint(sprint_id):
         sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
         members=members, scrum_master=scrum_master, total_logged=total_logged, planned_hours=planned_hours,
         can_manage=can_manage, can_run=can_run_sprint(user, sprint, board),
+        my_entries=my_time_entries(user["id"], sprint_id) if sprint["status"] == "active" else {},
         pct_complete=pct_complete, task_count=len(tasks),
     )
 

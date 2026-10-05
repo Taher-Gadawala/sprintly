@@ -15,6 +15,19 @@ def generate_tag(name):
     return f"{letters}-{digits}"
 
 
+def my_time_entries(user_id, sprint_id):
+    """{task_id: [time entries]} that THIS person logged in this sprint, newest first.
+    The board card's Log time popup lists them so a mistake can be corrected or undone."""
+    entries = {}
+    for row in db.query(
+        """SELECT id, task_id, hours, note, created_at FROM time_logs
+           WHERE user_id = ? AND sprint_id = ? ORDER BY created_at DESC, id DESC""",
+        (user_id, sprint_id),
+    ):
+        entries.setdefault(row["task_id"], []).append(row)
+    return entries
+
+
 def group_members(group_id):
     return db.query("SELECT * FROM users WHERE group_id=? ORDER BY name", (group_id,))
 
@@ -105,6 +118,7 @@ def view_board(board_id):
         can_manage=can_manage_group(user, board["group_id"]),
         can_run_planning=can_run_planning, can_run_active=can_run_active,
         filters=filters, filters_active=filters_active,
+        my_entries=my_time_entries(user["id"], ctx["active_sprint"]["id"]) if ctx["active_sprint"] else {},
         permissions={r["user_id"]: ("edit" if r["can_edit"] else "view")
                      for r in db.query("SELECT * FROM board_permissions WHERE board_id=?", (board_id,))},
         **ctx,
