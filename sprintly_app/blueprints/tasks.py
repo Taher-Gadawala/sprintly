@@ -126,6 +126,7 @@ def assign_task_to_sprint(task_id):
     if sprint["board_id"] != task["board_id"] or not can_run_sprint(user, sprint, board):
         abort(403)                                   # sprint planning: Scrum Master / manager only
     db.execute("UPDATE tasks SET sprint_id=? WHERE id=?", (sprint_id, task_id))
+    db.log_history("task", task_id, task["title"], f"added to {sprint['name']}", user["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
 
@@ -141,6 +142,7 @@ def remove_from_sprint(task_id):
     if not can_run_sprint(user, sprint, board):
         abort(403)
     db.execute("UPDATE tasks SET sprint_id=NULL WHERE id=?", (task_id,))
+    db.log_history("task", task_id, task["title"], f"removed from {sprint['name']} (back to backlog)", user["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint["id"]))
 
 
@@ -179,9 +181,11 @@ def move_task(task_id):
         "UPDATE tasks SET stage=?, completed_at=CASE WHEN ?='completed' THEN datetime('now') END WHERE id=?",
         (new_stage, new_stage, task_id),
     )
+    # Every stage change is recorded, not only manager overrides.
+    label = f"moved from {task['stage'].replace('_', ' ')} to {new_stage.replace('_', ' ')}"
     if not is_assignee(user, task):
-        # a manager/admin moved somebody else's task: keep a visible record
-        db.log_history("task", task_id, task["title"], f"{new_stage} (manager override)", user["id"], board["group_id"])
+        label += " (manager override)"
+    db.log_history("task", task_id, task["title"], label, user["id"], board["group_id"])
     return redirect(back)
 
 
@@ -214,6 +218,7 @@ def log_time(task_id):
         "INSERT INTO time_logs (task_id, user_id, hours, note, sprint_id) VALUES (?, ?, ?, ?, ?)",
         (task_id, user["id"], hours, note, task["sprint_id"]),
     )
+    db.log_history("task", task_id, task["title"], f"logged {hours:g}h", user["id"], board["group_id"])
     return redirect(back)
 
 
