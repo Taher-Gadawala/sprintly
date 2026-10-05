@@ -570,3 +570,9 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .my-entries { margin-top: 6px; }
 .my-entry { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; padding: 6px 0; border-top: 1px solid var(--border); }
 .my-entry-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- show / hide password (eye icon) ---------- */
+.password-wrap { position: relative; display: block; }
+.password-wrap input { width: 100%; padding-right: 44px; box-sizing: border-box; }
+.password-toggle { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); background: none; border: 0; padding: 6px; cursor: pointer; color: var(--ink-soft); line-height: 0; border-radius: 6px; }
+.password-toggle:hover, .password-toggle:focus-visible { color: var(--primary); outline: 2px solid var(--primary); outline-offset: 1px; }
