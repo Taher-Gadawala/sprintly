@@ -1,4 +1,4 @@
-"""FS2101-161: To Do -> In progress -> Completed."""
+"""FS2101-161 / FS2101-270: To Do -> In progress -> In review -> Completed."""
 from tests.conftest import task_row
 
 
@@ -22,12 +22,14 @@ def test_full_walk_through_the_stages(world, login, make_sprint, make_task):
     client = login("member1@demo.com")
     _move(client, tid, "in_progress")
     assert task_row(tid)["stage"] == "in_progress"
+    _move(client, tid, "in_review")
+    assert task_row(tid)["stage"] == "in_review"
     _move(client, tid, "completed")
     done = task_row(tid)
     assert done["stage"] == "completed" and done["completed_at"]
-    _move(client, tid, "in_progress")                      # reopen
+    _move(client, tid, "in_review")                        # reopen goes back ONE step
     reopened = task_row(tid)
-    assert reopened["stage"] == "in_progress" and reopened["completed_at"] is None
+    assert reopened["stage"] == "in_review" and reopened["completed_at"] is None
 
 
 def test_cannot_skip_from_todo_to_completed(world, login, make_sprint, make_task):
@@ -49,11 +51,13 @@ def test_cannot_move_tasks_when_sprint_is_planning(world, login, make_sprint, ma
     assert task_row(tid)["stage"] == "todo"
 
 
-def test_board_shows_three_columns_with_buttons(world, login, make_sprint, make_task):
+def test_board_shows_four_columns_with_buttons(world, login, make_sprint, make_task):
     sprint = make_sprint(status="active")
     make_task("Waiting", assignee=world["m1"], sprint_id=sprint, stage="todo")
     make_task("Doing", assignee=world["m1"], sprint_id=sprint, stage="in_progress")
+    make_task("Checking", assignee=world["m1"], sprint_id=sprint, stage="in_review")
     make_task("Done", assignee=world["m1"], sprint_id=sprint, stage="completed")
     page = login("member1@demo.com").get(f"/boards/{world['board']}").get_data(as_text=True)
-    for text in ("To Do", "In progress", "Completed", "Start", "Mark completed", "Back to To Do", "Reopen"):
+    for text in ("To Do", "In progress", "In review", "Completed", "Start", "Send to review", "Back to To Do",
+                 "Mark completed", "Back to In progress", "Reopen"):
         assert text in page

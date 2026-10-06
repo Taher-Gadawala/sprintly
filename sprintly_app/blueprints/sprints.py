@@ -6,7 +6,7 @@ import stats
 import timeutil
 import validators
 from auth import login_required, current_user, can_manage_group, can_run_sprint, get_board_or_404, get_sprint_or_404
-from blueprints.boards import group_members
+from blueprints.boards import group_members, my_time_entries
 
 bp = Blueprint("sprints", __name__)
 
@@ -110,6 +110,7 @@ def view_sprint(sprint_id):
     )
     todo = [t for t in tasks if t["stage"] == "todo"]
     in_progress = [t for t in tasks if t["stage"] == "in_progress"]
+    in_review = [t for t in tasks if t["stage"] == "in_review"]
     completed = [t for t in tasks if t["stage"] == "completed"]
     total_logged = stats.sprint_logged_hours(sprint_id)
     planned_hours = stats.sprint_planned_hours(sprint_id)
@@ -121,9 +122,10 @@ def view_sprint(sprint_id):
     return render_template(
         "sprint_active.html", planning_sprint=planning_sprint,
         member_effort=stats.effort_by_member(sprint_id), board_effort=stats.effort_by_member_board(board["id"]),
-        sprint=sprint, board=board, todo=todo, in_progress=in_progress, completed=completed,
+        sprint=sprint, board=board, todo=todo, in_progress=in_progress, in_review=in_review, completed=completed,
         members=members, scrum_master=scrum_master, total_logged=total_logged, planned_hours=planned_hours,
         can_manage=can_manage, can_run=can_run_sprint(user, sprint, board),
+        my_entries=my_time_entries(user["id"], sprint_id) if sprint["status"] == "active" else {},
         pct_complete=pct_complete, task_count=len(tasks),
     )
 
@@ -143,6 +145,39 @@ def add_sprint_member(sprint_id):
         db.log_history("sprint", sprint_id, sprint["name"], f"added {person['name']} to the sprint",
                        current_user()["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
+
+
+@bp.route("/sprints/<int:sprint_id>/members/<int:user_id>/remove", methods=["POST"])
+@login_required
+def remove_sprint_member(sprint_id, user_id):
+    """Take someone off a sprint that is still being planned (managers and admins only)."""
+    user = current_user()
+    sprint, board = get_sprint_or_404(sprint_id)
+    if not can_manage_group(user, board["group_id"]):
+        abort(403)
+    back = request.referrer or url_for("sprints.view_sprint", sprint_id=sprint_id)
+    if sprint["status"] != "planning":
+        flash("Members can only be removed while the sprint is still in planning.", "error")
+        return redirect(back)
+    member = db.query(
+        "SELECT u.name FROM users u JOIN sprint_members sm ON sm.user_id = u.id WHERE sm.sprint_id = ? AND u.id = ?",
+        (sprint_id, user_id), one=True,
+    )
+    if member is None:
+        abort(404)
+    if sprint["scrum_master_id"] == user_id:
+        flash(f"{member['name']} is the Scrum Master. Choose a different Scrum Master (Edit sprint details) before removing them.", "error")
+        return redirect(back)
+    tasks_left = db.query(
+        "SELECT id FROM tasks WHERE sprint_id = ? AND assignee_id = ? AND deleted_at IS NULL", (sprint_id, user_id)
+    )
+    if tasks_left:
+        flash(f"{member['name']} still has {len(tasks_left)} task(s) in this sprint. Reassign them first.", "error")
+        return redirect(back)
+    db.execute("DELETE FROM sprint_members WHERE sprint_id = ? AND user_id = ?", (sprint_id, user_id))
+    db.log_history("sprint", sprint_id, sprint["name"], f"removed {member['name']} from the sprint", user["id"], board["group_id"])
+    flash(f"{member['name']} was removed from the sprint.", "success")
+    return redirect(back)
 
 
 @bp.route("/sprints/<int:sprint_id>/edit", methods=["POST"])

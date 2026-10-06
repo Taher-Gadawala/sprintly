@@ -20,8 +20,9 @@
     {% if sprint['status'] == 'active' %}
       {% if can_move %}
       {% if t['stage'] == 'todo' %}{% set moves = [('in_progress', 'Start')] %}
-      {% elif t['stage'] == 'in_progress' %}{% set moves = [('completed', 'Mark completed'), ('todo', 'Back to To Do')] %}
-      {% else %}{% set moves = [('in_progress', 'Reopen')] %}{% endif %}
+      {% elif t['stage'] == 'in_progress' %}{% set moves = [('in_review', 'Send to review'), ('todo', 'Back to To Do')] %}
+      {% elif t['stage'] == 'in_review' %}{% set moves = [('completed', 'Mark completed'), ('in_progress', 'Back to In progress')] %}
+      {% else %}{% set moves = [('in_review', 'Reopen')] %}{% endif %}
       {% for target, label in moves %}
       <form method="POST" action="{{ url_for('tasks.move_task', task_id=t['id']) }}" class="inline-form">
         <input type="hidden" name="to" value="{{ target }}">
@@ -41,6 +42,31 @@
         <input type="text" name="note" placeholder="Note (optional)" maxlength="500">
         <button class="btn btn-primary btn-sm" type="submit">Add</button>
       </form>
+      {% set my_logs = my_entries.get(t['id'], []) if my_entries is defined else [] %}
+      {% if my_logs %}
+      <div class="my-entries">
+        <p class="hint" style="margin:10px 0 4px">Your entries on this task</p>
+        {% for e in my_logs %}
+        <div class="my-entry">
+          <span>{{ "%.2f"|format(e['hours']) }}h{% if e['note'] %} &middot; {{ e['note'] }}{% endif %} <span class="hint">&middot; {{ e['created_at']|kl }}</span></span>
+          <span class="my-entry-actions">
+            <details class="disclosure" style="display:inline-block">
+              <summary><span class="entry-link" title="Edit this time entry (not the task)">Edit entry</span></summary>
+              <form method="POST" action="{{ url_for('tasks.edit_time_entry', log_id=e['id']) }}" style="display:flex;gap:6px;margin-top:6px">
+                <input type="number" name="hours" step="0.25" min="0.25" max="24" value="{{ e['hours'] }}" required style="width:80px">
+                <input type="text" name="note" value="{{ e['note'] or '' }}" maxlength="500" placeholder="Note">
+                <button class="btn btn-primary btn-sm" type="submit">Save</button>
+              </form>
+            </details>
+            <form method="POST" action="{{ url_for('tasks.delete_time_entry', log_id=e['id']) }}" class="inline-form"
+                  data-confirm="Delete this time entry?">
+              <button class="entry-link entry-link-danger" type="submit" title="Delete this time entry (not the task)">Delete entry</button>
+            </form>
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
     </details>
     {% endif %}
 

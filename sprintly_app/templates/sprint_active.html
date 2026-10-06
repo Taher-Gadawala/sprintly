@@ -53,7 +53,7 @@
     <span><span class="sw" style="background:#EF5A0C"></span> Actual</span>
     <span><span class="sw" style="background:#3B6E8F"></span> Forecast</span>
   </div>
-  <p class="chart-note"><strong>How to read it:</strong> remaining work is the sum, over every task, of its estimate minus the hours logged on it (never below zero). A completed task counts as zero remaining, so finishing a task makes the line drop even if no hours were logged. The forecast is a least-squares trend through the real data points, projected to the end of the sprint; it is a statistical projection, not a trained machine-learning model.</p>
+  <p class="chart-note"><strong>How to read it:</strong> Remaining work is the sum, over every task, of its estimate minus the hours logged on it (never below zero). A completed task counts as zero remaining, so finishing a task makes the line drop even if no hours were logged. The forecast is a least-squares trend through the real data points, projected to the end of the sprint; it is a statistical projection, not a trained machine-learning model.</p>
 </div>
 
 <div class="secondary-charts">
@@ -67,7 +67,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       {% for m in members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
     </div>
-    <p class="chart-note">{{ task_count }} task{{ 's' if task_count != 1 }} total &middot; {{ todo|length }} to do &middot; {{ in_progress|length }} in progress &middot; {{ completed|length }} completed</p>
+    <p class="chart-note">{{ task_count }} task{{ 's' if task_count != 1 }} total &middot; {{ todo|length }} to do &middot; {{ in_progress|length }} in progress &middot; {{ in_review|length }} in review &middot; {{ completed|length }} completed</p>
   </div>
 </div>
 
@@ -92,6 +92,15 @@
       {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
     {% endfor %}
   </div>
+  <div class="kanban-col in_review">
+    <h3><span class="dot"></span> In review ({{ in_review|length }})</h3>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%"></div></div>
+    {% for t in in_review %}
+      {% include "_sprint_task_card.html" %}
+    {% else %}
+      {{ empty_state('Nothing in review', 'Send finished work here for a check.') }}
+    {% endfor %}
+  </div>
   <div class="kanban-col completed">
     <h3><span class="dot"></span> Completed ({{ completed|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%"></div></div>
@@ -105,7 +114,7 @@
 
 <p class="breadcrumb"><a href="{{ url_for('boards.view_board', board_id=board['id']) }}">&larr; Back to {{ board['name'] }}</a></p>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>initSprintCharts({{ sprint['id'] }});</script>
 {% endblock %}

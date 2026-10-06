@@ -1,4 +1,4 @@
-# Runs the whole test suite on every merge request and on dev/main.
+# Runs the test suite on every merge request and on dev/main.
 stages:
   - test
 
@@ -11,6 +11,7 @@ pytest:
     paths:
       - .cache/pip
   script:
+    - cd sprintly_app
     - pip install -r requirements-dev.txt
     - pytest
   rules:

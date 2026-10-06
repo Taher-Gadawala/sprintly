@@ -155,7 +155,16 @@
       </details>
       {% endif %}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
-        {% for m in planning_members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
+        {% for m in planning_members %}
+        <span class="badge badge-role-member member-chip">{{ m['name'] }}
+          {% if can_manage %}
+          <form method="POST" action="{{ url_for('sprints.remove_sprint_member', sprint_id=planning_sprint['id'], user_id=m['id']) }}" class="inline-form"
+                data-confirm="Remove {{ m['name'] }} from this sprint?">
+            <button type="submit" class="chip-remove" aria-label="Remove {{ m['name'] }} from the sprint" title="Remove from sprint">&times;</button>
+          </form>
+          {% endif %}
+        </span>
+        {% endfor %}
       </div>
       {% if can_manage %}
       <details class="disclosure">
@@ -263,6 +272,21 @@
         {% include "_sprint_task_card.html" %}
       {% else %}
         {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="board-column">
+    <div class="board-column-head">
+      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-review);display:inline-block"></span> In review</h3>
+      <span class="col-count">{{ in_review|length }}</span>
+    </div>
+    <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%;background:var(--stage-review)"></div></div>
+    <div class="board-column-body">
+      {% for t in in_review %}
+        {% include "_sprint_task_card.html" %}
+      {% else %}
+        {{ empty_state('Nothing in review', 'Send finished work here for a check.') }}
       {% endfor %}
     </div>
   </div>

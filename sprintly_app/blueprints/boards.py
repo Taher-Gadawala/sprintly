@@ -15,6 +15,19 @@ def generate_tag(name):
     return f"{letters}-{digits}"
 
 
+def my_time_entries(user_id, sprint_id):
+    """{task_id: [time entries]} that THIS person logged in this sprint, newest first.
+    The board card's Log time popup lists them so a mistake can be corrected or undone."""
+    entries = {}
+    for row in db.query(
+        """SELECT id, task_id, hours, note, created_at FROM time_logs
+           WHERE user_id = ? AND sprint_id = ? ORDER BY created_at DESC, id DESC""",
+        (user_id, sprint_id),
+    ):
+        entries.setdefault(row["task_id"], []).append(row)
+    return entries
+
+
 def group_members(group_id):
     return db.query("SELECT * FROM users WHERE group_id=? ORDER BY name", (group_id,))
 
@@ -94,7 +107,7 @@ def view_board(board_id):
     filters_active = any(filters.values())
     if filters_active:
         backlog = [t for t in backlog if _matches(t, filters, user)]
-        for key in ("planning_tasks", "todo", "in_progress", "completed"):
+        for key in ("planning_tasks", "todo", "in_progress", "in_review", "completed"):
             ctx[key] = [t for t in ctx[key] if _matches(t, filters, user)]
     # What THIS user may do to the sprints on the page (templates hide the rest)
     can_run_planning = bool(ctx["planning_sprint"]) and can_run_sprint(user, ctx["planning_sprint"], board)
@@ -105,6 +118,7 @@ def view_board(board_id):
         can_manage=can_manage_group(user, board["group_id"]),
         can_run_planning=can_run_planning, can_run_active=can_run_active,
         filters=filters, filters_active=filters_active,
+        my_entries=my_time_entries(user["id"], ctx["active_sprint"]["id"]) if ctx["active_sprint"] else {},
         permissions={r["user_id"]: ("edit" if r["can_edit"] else "view")
                      for r in db.query("SELECT * FROM board_permissions WHERE board_id=?", (board_id,))},
         **ctx,
@@ -147,7 +161,7 @@ def _current_sprint_context(board_id):
                 "SELECT * FROM users WHERE id=?", (planning_sprint["scrum_master_id"],), one=True
             )
 
-    todo, in_progress, completed = [], [], []
+    todo, in_progress, in_review, completed = [], [], [], []
     active_members, active_scrum_master = [], None
     total_logged, pct_complete, task_count, planned_hours = 0, 0, 0, 0
     if active_sprint:
@@ -160,6 +174,7 @@ def _current_sprint_context(board_id):
         )
         todo = [t for t in tasks if t["stage"] == "todo"]
         in_progress = [t for t in tasks if t["stage"] == "in_progress"]
+        in_review = [t for t in tasks if t["stage"] == "in_review"]
         completed = [t for t in tasks if t["stage"] == "completed"]
         total_logged = stats.sprint_logged_hours(active_sprint["id"])
         planned_hours = stats.sprint_planned_hours(active_sprint["id"])
@@ -178,7 +193,7 @@ def _current_sprint_context(board_id):
     return dict(
         planning_sprint=planning_sprint, planning_tasks=planning_tasks,
         planning_members=planning_members, planning_scrum_master=planning_scrum_master,
-        active_sprint=active_sprint, todo=todo, in_progress=in_progress, completed=completed,
+        active_sprint=active_sprint, todo=todo, in_progress=in_progress, in_review=in_review, completed=completed,
         active_members=active_members, active_scrum_master=active_scrum_master,
         total_logged=total_logged, planned_hours=planned_hours, pct_complete=pct_complete, task_count=task_count,
         other_sprints=other_sprints,

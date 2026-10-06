@@ -57,7 +57,16 @@
 <div class="section">
   <h2 style="font-size:1.05rem">Team on this sprint</h2>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    {% for m in members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% else %}<span class="hint">No members added yet.</span>{% endfor %}
+    {% for m in members %}
+        <span class="badge badge-role-member member-chip">{{ m['name'] }}
+          {% if can_manage %}
+          <form method="POST" action="{{ url_for('sprints.remove_sprint_member', sprint_id=sprint['id'], user_id=m['id']) }}" class="inline-form"
+                data-confirm="Remove {{ m['name'] }} from this sprint?">
+            <button type="submit" class="chip-remove" aria-label="Remove {{ m['name'] }} from the sprint" title="Remove from sprint">&times;</button>
+          </form>
+          {% endif %}
+        </span>
+        {% else %}<span class="hint">No members added yet.</span>{% endfor %}
   </div>
   <details class="disclosure">
     <summary>+ Add team member</summary>

@@ -1,5 +1,5 @@
-{# Needs: complete_target (the sprint), todo, in_progress, and optionally planning_sprint #}
-{% set unfinished = todo|length + in_progress|length %}
+{# Needs: complete_target (the sprint), todo, in_progress, in_review, and optionally planning_sprint #}
+{% set unfinished = todo|length + in_progress|length + in_review|length %}
 <form method="POST" action="{{ url_for('sprints.complete_sprint', sprint_id=complete_target['id']) }}"
       data-confirm="Complete this sprint? {{ unfinished }} unfinished task(s) will be carried over, and the board will stop accepting stage changes.">
   {% if unfinished %}

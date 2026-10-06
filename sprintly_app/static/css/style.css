@@ -16,6 +16,7 @@
 
   --stage-todo: #9A8F85;
   --stage-progress: #E8A33D;
+  --stage-review: #4F7BD8;
   --stage-done: #2F9E64;
 
   --danger: #D7263D;
@@ -429,7 +430,7 @@ details.disclosure[open] > .modal-backdrop {
 .sprint-summary-bar .hint { font-size: .82rem; }
 
 
-.kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+.kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-items: start; }
 .kanban-col { background: #F3EDE5; border-radius: var(--radius); padding: 14px; min-height: 120px; }
 .kanban-col h3 { display: flex; align-items: center; gap: 8px; font-size: .88rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
 .kanban-col h3 .dot { width: 9px; height: 9px; border-radius: 50%; }
@@ -562,3 +563,34 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 @media (pointer: coarse) {
   .btn, select, input[type="text"], input[type="search"], input[type="number"], input[type="date"] { min-height: 42px; }
 }
+
+/* ---------- chart fallback message ---------- */
+.chart-error { display: flex; align-items: center; justify-content: center; height: 100%; margin: 0; padding: 12px; text-align: center; color: var(--ink-soft); font-size: .9rem; border: 1.5px dashed var(--border); border-radius: 8px; }
+
+/* ---------- your time entries inside the Log time popup ---------- */
+.my-entries { margin-top: 8px; padding-left: 10px; border-left: 3px solid var(--border); }
+.my-entry { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; padding: 6px 0; border-top: 1px solid var(--border); }
+.my-entry-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- show / hide password (eye icon) ---------- */
+.password-wrap { position: relative; display: block; }
+.password-wrap input { width: 100%; padding-right: 44px; box-sizing: border-box; }
+.password-toggle { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); background: none; border: 0; padding: 6px; cursor: pointer; color: var(--ink-soft); line-height: 0; border-radius: 6px; }
+.password-toggle:hover, .password-toggle:focus-visible { color: var(--primary); outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* ---------- removable member chips (planning sprint) ---------- */
+.member-chip { display: inline-flex; align-items: center; gap: 6px; }
+.chip-remove { background: none; border: 0; cursor: pointer; color: inherit; font-size: 1rem; line-height: 1; padding: 0 2px; border-radius: 4px; }
+.chip-remove:hover, .chip-remove:focus-visible { color: var(--danger); }
+
+/* ---------- In review stage ---------- */
+.kanban-col.in_review h3 .dot { background: var(--stage-review); }
+.kanban-col.in_review .col-progress-fill { background: var(--stage-review); }
+.badge-in_review { color: #2D4E9E; background: #E3EBFA; }
+@media (max-width: 1100px) { .kanban { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .kanban { grid-template-columns: 1fr; } }
+
+/* time-entry controls look like small text links, so they are not mistaken for the task's own Edit button */
+.entry-link { display: inline-block; background: none; border: 0; padding: 2px 4px; font: inherit; font-size: .78rem; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.entry-link:hover, .entry-link:focus-visible { text-decoration: none; }
+.entry-link-danger { color: var(--danger); }
