@@ -2,6 +2,7 @@ import datetime
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
 import database as db
+import timeutil
 from auth import (
     login_required, roles_required, current_user,
     can_view_group, can_manage_group, get_group_or_404,
@@ -43,13 +44,16 @@ def group_history(group_id):
     group = get_group_or_404(group_id)
     if not can_manage_group(user, group_id):
         abort(403)
-    entries = db.query(
-        """SELECT h.*, u.name as user_name FROM history_log h
-           LEFT JOIN users u ON u.id = h.user_id
-           WHERE h.group_id=? ORDER BY h.timestamp DESC""",
-        (group_id,),
-    )
-    cutoff = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
+    kind = request.args.get("type", "")
+    sql = """SELECT h.*, u.name as user_name FROM history_log h
+             LEFT JOIN users u ON u.id = h.user_id
+             WHERE h.group_id=?"""
+    params = [group_id]
+    if kind in ("task", "sprint", "board", "group"):
+        sql += " AND h.entity_type=?"
+        params.append(kind)
+    entries = db.query(sql + " ORDER BY h.timestamp DESC, h.id DESC LIMIT 500", params)
+    cutoff = (timeutil.today_kl() - datetime.timedelta(days=30)).isoformat()
     return render_template("history.html", group=group, entries=entries, cutoff=cutoff)
 
 

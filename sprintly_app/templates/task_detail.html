@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}{{ task['title'] }} · Sprintly{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ board['name'] }}{% if task['tag'] %} · {{ task['tag'] }}-{{ task['id'] }}{% endif %}</div>
+    <h1>{{ task['title'] }}</h1>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge badge-{{ task['priority'] }}">{{ task['priority'] }}</span>
+    <span class="badge badge-{{ task['stage'] }}">{{ task['stage']|replace('_', ' ') }}</span>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <section class="card detail-main">
+    <h3>Description</h3>
+    {% if task['description'] %}<p style="white-space:pre-wrap">{{ task['description'] }}</p>
+    {% else %}{{ empty_state('No description yet', 'Use Edit on the board to add one.') }}{% endif %}
+
+    <h3 style="margin-top:24px">Time entries</h3>
+    {% include "_time_entries.html" %}
+
+    <h3 style="margin-top:24px">History</h3>
+    {% if history %}
+    <ul class="history-list">
+      {% for h in history %}
+      <li><span class="hint">{{ h['timestamp']|kl }}</span> — <strong>{{ h['user_name'] or 'Someone' }}</strong> {{ h['action'] }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}{{ empty_state('No activity yet') }}{% endif %}
+  </section>
+
+  <aside class="card detail-side">
+    <dl class="detail-facts">
+      <dt>Assignee</dt><dd>{{ task['assignee_name'] or 'Unassigned' }}</dd>
+      <dt>Sprint</dt><dd>{{ task['sprint_name'] or 'Backlog (not in a sprint)' }}{% if task['sprint_status'] %} <span class="badge badge-status-{{ task['sprint_status'] }}">{{ task['sprint_status'] }}</span>{% endif %}</dd>
+      <dt>Estimate</dt><dd>{{ task['expected_hours'] or 0 }}h</dd>
+      <dt>Logged</dt><dd>{{ "%.1f"|format(logged_hours) }}h</dd>
+      <dt>Due</dt><dd>{{ task['expected_delivery_date'] or '—' }}{% if is_overdue(task) %} <span class="badge badge-overdue">Overdue</span>{% endif %}</dd>
+      <dt>Created by</dt><dd>{{ task['creator_name'] or '—' }}</dd>
+      <dt>Created</dt><dd>{{ task['created_at']|kl }}</dd>
+    </dl>
+  </aside>
+</div>
+
+<p class="breadcrumb"><a href="{{ url_for('boards.view_board', board_id=board['id']) }}">&larr; Back to {{ board['name'] }}</a></p>
+{% endblock %}

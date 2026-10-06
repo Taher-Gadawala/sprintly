@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}Sprintly{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -56,6 +57,7 @@
           <div class="user-role badge badge-role-{{ current_user['role'] }}">{{ current_user['role'] }}</div>
         </div>
       </div>
+      <a href="{{ url_for('auth.profile') }}" class="sidebar-logout">Account &amp; password</a>
       <a href="{{ url_for('auth.logout') }}" class="sidebar-logout">Log out</a>
     </div>
   </aside>
@@ -65,16 +67,21 @@
     <div class="container">
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-          <div style="margin-top:20px">
+        <div class="toast-stack" role="status" aria-live="polite">
           {% for category, message in messages %}
-            <div class="flash flash-{{ category }}">{{ message }}</div>
-          {% endfor %}
+          <div class="toast toast-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" class="toast-close" aria-label="Dismiss">&times;</button>
           </div>
+          {% endfor %}
+        </div>
         {% endif %}
       {% endwith %}
 
       {% block content %}{% endblock %}
     </div>
   </main>
+  <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
 </body>
 </html>

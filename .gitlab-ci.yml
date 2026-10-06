@@ -1,0 +1,19 @@
+# Runs the test suite on every merge request and on dev/main.
+stages:
+  - test
+
+pytest:
+  stage: test
+  image: python:3.12-slim
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  cache:
+    paths:
+      - .cache/pip
+  script:
+    - cd sprintly_app
+    - pip install -r requirements-dev.txt
+    - pytest
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == "main"

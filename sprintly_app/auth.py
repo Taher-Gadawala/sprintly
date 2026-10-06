@@ -10,6 +10,7 @@ minimal) plus the permission rules described in the product backlog:
 from functools import wraps
 from flask import session, redirect, url_for, abort, g
 import database as db
+import timeutil
 
 
 def current_user():
@@ -68,18 +69,55 @@ def can_manage_group(user, group_id):
     return False
 
 
+def board_edit_override(user, board_id):
+    """True / False if a manager set an explicit rule for this person on this board, else None."""
+    row = db.query("SELECT can_edit FROM board_permissions WHERE board_id=? AND user_id=?", (board_id, user["id"]), one=True)
+    return None if row is None else bool(row["can_edit"])
+
+
+def can_create_task(user, board):
+    if can_manage_group(user, board["group_id"]):
+        return True                                   # managers/admins can never be locked out
+    override = board_edit_override(user, board["id"])
+    return True if override is None else override     # "view only" blocks creating too
+
+
 def can_edit_task(user, task, sprint=None):
+    """Edit or delete a task.
+    Order matters: managers/admins always; then an explicit per-board rule wins
+    (either way); only if there is none do the default rules apply."""
     if user["role"] == "admin":
         return True
+    board = db.query("SELECT * FROM boards WHERE id = ?", (task["board_id"],), one=True)
+    if board and can_manage_group(user, board["group_id"]):
+        return True
+    override = board_edit_override(user, task["board_id"])
+    if override is not None:
+        return override
     if task["created_by"] == user["id"]:
         return True
-    if sprint is not None and sprint["scrum_master_id"] == user["id"]:
+    return sprint is not None and sprint["scrum_master_id"] == user["id"]
+
+
+def can_run_sprint(user, sprint, board):
+    """Plan, start or complete a sprint: that sprint's Scrum Master, or a
+    manager/admin of the board's group. Plain members get a 403."""
+    if user["role"] == "admin":
         return True
-    # Fall back to whether they manage the board's group
-    board = db.query("SELECT * FROM boards WHERE id = ?", (task["board_id"],), one=True)
-    if board:
-        return can_manage_group(user, board["group_id"])
-    return False
+    if sprint["scrum_master_id"] and sprint["scrum_master_id"] == user["id"]:
+        return True
+    return can_manage_group(user, board["group_id"])
+
+
+def is_assignee(user, task):
+    return task["assignee_id"] is not None and task["assignee_id"] == user["id"]
+
+
+def can_change_status(user, task, board):
+    """Start / complete / reopen a task: only its assignee, or a manager/admin
+    of the board's group (an override that gets written to the history log).
+    An unassigned task can therefore only be moved by a manager."""
+    return is_assignee(user, task) or can_manage_group(user, board["group_id"])
 
 
 # ---------------------------------------------------------------------
@@ -176,8 +214,8 @@ def workspace_stats(user):
         overdue = len(db.query(
             f"""SELECT id FROM tasks WHERE board_id IN ({bp}) AND deleted_at IS NULL
                 AND stage != 'completed' AND expected_delivery_date IS NOT NULL
-                AND expected_delivery_date < date('now')""",
-            board_ids,
+                AND expected_delivery_date < ?""",
+            board_ids + [timeutil.today_kl().isoformat()],     # KL calendar day, not UTC date('now')
         ))
     return {"groups": len(gids), "boards": len(board_ids), "active_sprints": active_sprints, "overdue_tasks": overdue}
 

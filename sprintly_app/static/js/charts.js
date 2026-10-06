@@ -1,20 +1,41 @@
+// Shows a short message in place of the chart boxes when something goes wrong
+// (for example the chart library or the data could not be loaded).
+function showChartError(message) {
+  document.querySelectorAll('.chart-canvas-wrap-lg, .chart-canvas-wrap-sm').forEach(function (box) {
+    box.innerHTML = '<p class="chart-error">' + message + '</p>';
+  });
+}
+
+function loadJson(url) {
+  return fetch(url).then(function (response) {
+    if (!response.ok) throw new Error('Request failed: ' + url);
+    return response.json();
+  });
+}
+
 function initSprintCharts(sprintId) {
+  if (typeof Chart === 'undefined') {
+    showChartError('The charts could not load. Please refresh the page or check your connection.');
+    return;
+  }
   Promise.all([
-    fetch(`/sprints/${sprintId}/burndown.json`).then(r => r.json()),
-    fetch(`/sprints/${sprintId}/effort.json`).then(r => r.json()),
+    loadJson(`/sprints/${sprintId}/burndown.json`),
+    loadJson(`/sprints/${sprintId}/effort.json`),
   ]).then(([burndown, effort]) => {
     renderBurndown(burndown);
     renderEffort(effort);
+  }).catch(function () {
+    showChartError('The chart data could not be loaded. Please refresh the page.');
   });
 }
 
 // Chart x-values are "hours since sprint start" (a plain number), so
 // axis ticks are converted back to a real date using the sprint's start
-// timestamp, sent alongside the data.
+// timestamp, sent alongside the data. Dates are always shown in Kuala Lumpur time.
 function formatHoursAsDate(startIso, hoursSinceStart) {
   const start = new Date(startIso);
   const d = new Date(start.getTime() + hoursSinceStart * 3600000);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
 }
 
 function showEmptyNote(canvas) {

@@ -1,0 +1,4 @@
+{# Friendly empty states. Usage: {% from "_macros.html" import empty_state %}{{ empty_state("Nothing yet", "Add one to begin.") }} #}
+{% macro empty_state(title, hint=None) %}
+<div class="empty-mini"><strong>{{ title }}</strong>{% if hint %}<span>{{ hint }}</span>{% endif %}</div>
+{% endmacro %}
