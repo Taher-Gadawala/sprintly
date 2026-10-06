@@ -28,7 +28,7 @@ python app.py
 
 Open http://127.0.0.1:5000
 
-- **Reset database:** inside the sprintly_app folder, run rm instance/scrumboard.db (this deletes all local data), then seed again with the next line.
+- **Reset database:** inside the sprintly_app folder, run `rm instance/scrumboard.db` (this deletes all local data), then seed again with the next line.
 - **Demo data:** `python seed.py --demo` creates demo accounts (admin@demo.com, manager@demo.com, member1@demo.com to member3@demo.com, all with the password `password123`). Use these on your own computer only.
 - **First real admin:** `flask --app app create-admin`
 
