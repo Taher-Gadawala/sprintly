@@ -51,7 +51,7 @@
           <span>{{ "%.2f"|format(e['hours']) }}h{% if e['note'] %} &middot; {{ e['note'] }}{% endif %} <span class="hint">&middot; {{ e['created_at']|kl }}</span></span>
           <span class="my-entry-actions">
             <details class="disclosure" style="display:inline-block">
-              <summary><span class="btn btn-outline btn-sm">Edit</span></summary>
+              <summary><span class="entry-link" title="Edit this time entry (not the task)">Edit entry</span></summary>
               <form method="POST" action="{{ url_for('tasks.edit_time_entry', log_id=e['id']) }}" style="display:flex;gap:6px;margin-top:6px">
                 <input type="number" name="hours" step="0.25" min="0.25" max="24" value="{{ e['hours'] }}" required style="width:80px">
                 <input type="text" name="note" value="{{ e['note'] or '' }}" maxlength="500" placeholder="Note">
@@ -60,7 +60,7 @@
             </details>
             <form method="POST" action="{{ url_for('tasks.delete_time_entry', log_id=e['id']) }}" class="inline-form"
                   data-confirm="Delete this time entry?">
-              <button class="btn btn-outline btn-sm" type="submit">Delete</button>
+              <button class="entry-link entry-link-danger" type="submit" title="Delete this time entry (not the task)">Delete entry</button>
             </form>
           </span>
         </div>

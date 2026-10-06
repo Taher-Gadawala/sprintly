@@ -568,7 +568,7 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .chart-error { display: flex; align-items: center; justify-content: center; height: 100%; margin: 0; padding: 12px; text-align: center; color: var(--ink-soft); font-size: .9rem; border: 1.5px dashed var(--border); border-radius: 8px; }
 
 /* ---------- your time entries inside the Log time popup ---------- */
-.my-entries { margin-top: 6px; }
+.my-entries { margin-top: 8px; padding-left: 10px; border-left: 3px solid var(--border); }
 .my-entry { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; padding: 6px 0; border-top: 1px solid var(--border); }
 .my-entry-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 
@@ -589,3 +589,8 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .badge-in_review { color: #2D4E9E; background: #E3EBFA; }
 @media (max-width: 1100px) { .kanban { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .kanban { grid-template-columns: 1fr; } }
+
+/* time-entry controls look like small text links, so they are not mistaken for the task's own Edit button */
+.entry-link { display: inline-block; background: none; border: 0; padding: 2px 4px; font: inherit; font-size: .78rem; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.entry-link:hover, .entry-link:focus-visible { text-decoration: none; }
+.entry-link-danger { color: var(--danger); }

@@ -20,6 +20,8 @@ def test_popup_lists_my_own_entries_with_edit_and_delete(world, login, make_spri
     page = _board(login("member1@demo.com"), world)
     assert "Your entries on this task" in page and "first pass" in page and "2.00h" in page
     assert "Delete this time entry?" in page
+    # the time-entry buttons have their own wording so they are not confused with the task's Edit button
+    assert "Edit entry" in page and "Delete entry" in page and "entry-link" in page
 
 
 def test_other_peoples_entries_are_not_listed(world, login, make_sprint, make_task):
