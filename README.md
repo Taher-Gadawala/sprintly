@@ -37,7 +37,7 @@ Open http://127.0.0.1:5000
 Copy `.env.example` to `.env`. It is git-ignored and must never be committed.
 
 - `SECRET_KEY`: a long random text.
-- `FLASK_DEBUG`: leave at `0`. Set `1` on your own computer to print invite links in the terminal instead of emailing them.
+- `FLASK_DEBUG`: leave at `0`. Set `1` on your own computer to ALSO print each invite email (and its link) in the terminal. It is still sent if the SMTP settings are filled in.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`: email settings used to send invite links (for example Gmail with an App Password).
 
 ## Run the tests

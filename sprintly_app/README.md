@@ -24,7 +24,7 @@ Every test uses its own temporary database, so tests never touch `instance/scrum
 
 ## Configuration
 
-`.env` is git-ignored and must never be committed. Important settings: `SECRET_KEY`, `FLASK_DEBUG` (leave `0`), and the `SMTP_*` values used to send invite emails.
+`.env` is git-ignored and must never be committed. Important settings: `SECRET_KEY`, `FLASK_DEBUG` (leave `0`), and the `SMTP_*` values used to send invite emails set `FLASK_DEBUG=1` on your own computer to also print invite links in the terminal.
 
 ## Useful commands
 
