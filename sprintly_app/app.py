@@ -103,18 +103,20 @@ def _register_cli(app):
     import click
     from werkzeug.security import generate_password_hash
     import mailer
+    import passwords
 
     @app.cli.command("create-admin")
     @click.option("--name", prompt=True)
     @click.option("--email", prompt=True)
-    @click.password_option(help="At least 8 characters. Typed here, never stored in a file.")
+    @click.password_option(help="10 to 128 characters with upper and lower case, a number and a special character. Typed here, never stored in a file.")
     def create_admin(name, email, password):
         """Create the first admin account:  flask --app app create-admin"""
         email = email.strip().lower()
         if not mailer.is_valid_email(email):
             raise click.ClickException("That is not a valid email address.")
-        if len(password) < 8:
-            raise click.ClickException("Password must be at least 8 characters.")
+        problem = passwords.error_message(password, email, name)
+        if problem:
+            raise click.ClickException(problem)
         if db.query("SELECT id FROM users WHERE lower(email)=?", (email,), one=True):
             raise click.ClickException("That email is already registered.")
         db.execute(

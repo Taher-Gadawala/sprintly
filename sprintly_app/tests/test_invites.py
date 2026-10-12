@@ -134,7 +134,22 @@ def test_resend_invalidates_the_old_link(world, login, app, monkeypatch):
 def test_create_admin_command(app):
     result = app.test_cli_runner().invoke(
         args=["create-admin", "--name", "Root", "--email", "root@example.com"],
-        input="adminpass123\nadminpass123\n")
+        input="Orange-Tiger-42!\nOrange-Tiger-42!\n")
     assert result.exit_code == 0, result.output
     row = db.query("SELECT role,status FROM users WHERE email='root@example.com'", one=True)
     assert (row["role"], row["status"]) == ("admin", "active")
+
+
+def test_create_admin_refuses_a_weak_password(app):
+    result = app.test_cli_runner().invoke(
+        args=["create-admin", "--name", "Root", "--email", "root@example.com"],
+        input="adminpass123\nadminpass123\n")
+    assert result.exit_code != 0 and "uppercase" in result.output
+    assert db.query("SELECT id FROM users WHERE email='root@example.com'") == []
+
+
+def test_create_admin_refuses_a_password_containing_the_email_name(app):
+    result = app.test_cli_runner().invoke(
+        args=["create-admin", "--name", "Root", "--email", "rootuser@example.com"],
+        input="Rootuser-Fig-77!\nRootuser-Fig-77!\n")
+    assert result.exit_code != 0 and "cannot contain" in result.output
