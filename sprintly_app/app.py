@@ -68,6 +68,24 @@ def create_app(config=None):
 
     app.jinja_env.filters["kl"] = timeutil.format_kl     # {{ row['created_at']|kl }}
 
+    @app.after_request
+    def security_headers(resp):
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
+        if app.config["PRODUCTION"]:
+            resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        return resp
+
+    @app.route("/healthz")
+    def healthz():
+        """Smoke-test address: answers without logging in and shows nothing private."""
+        try:
+            db.query("SELECT 1")
+        except Exception:
+            return {"status": "database unavailable"}, 503
+        return {"status": "ok"}
+
     @app.context_processor
     def inject_globals():
         user = current_user()
