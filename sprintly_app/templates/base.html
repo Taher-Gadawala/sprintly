@@ -65,6 +65,7 @@
 
   <main class="main-area">
     <div class="container">
+      {% block flashes %}
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
         <div class="toast-stack" role="status" aria-live="polite">
@@ -77,6 +78,7 @@
         </div>
         {% endif %}
       {% endwith %}
+      {% endblock %}
 
       {% block content %}{% endblock %}
     </div>
