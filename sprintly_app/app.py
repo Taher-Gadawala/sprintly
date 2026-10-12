@@ -17,11 +17,23 @@ import reports
 from blueprints import auth_routes, dashboard, groups, boards, tasks, sprints, team, task_views
 
 
+def is_production():
+    """True when SPRINTLY_ENV=production (set on the live server, never on a laptop)."""
+    return os.environ.get("SPRINTLY_ENV", "").strip().lower() == "production"
+
+
 def create_app(config=None):
     app = Flask(__name__)
+    production = is_production()
 
     secret = os.environ.get("SECRET_KEY")
-    if not secret:
+    if production:
+        # The live site must never run on a guessable or temporary key, or with the debugger on.
+        if not secret or secret == "change-me" or len(secret) < 32:
+            raise RuntimeError("Production needs a real SECRET_KEY of at least 32 characters (see docs/DEPLOYMENT.md).")
+        if os.environ.get("FLASK_DEBUG") == "1":
+            raise RuntimeError("FLASK_DEBUG must not be 1 in production.")
+    elif not secret:
         # No hardcoded fallback in the source any more. A random key works for
         # local dev (you just get logged out when the server restarts).
         secret = secrets.token_hex(32)
@@ -31,8 +43,16 @@ def create_app(config=None):
         SECRET_KEY=secret,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=production,          # cookie only travels over https on the live site
+        PREFERRED_URL_SCHEME="https" if production else "http",
+        PRODUCTION=production,
         CSRF_ENABLED=True,
     )
+    if production:
+        # The host puts a proxy in front of the app; trust its X-Forwarded-* headers so
+        # invite and reset links are built with the real https address.
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     if config:
         app.config.update(config)
 
@@ -47,6 +67,24 @@ def create_app(config=None):
     app.jinja_env.globals["is_overdue"] = timeutil.is_overdue     # {% if is_overdue(task) %}
 
     app.jinja_env.filters["kl"] = timeutil.format_kl     # {{ row['created_at']|kl }}
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
+        if app.config["PRODUCTION"]:
+            resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        return resp
+
+    @app.route("/healthz")
+    def healthz():
+        """Smoke-test address: answers without logging in and shows nothing private."""
+        try:
+            db.query("SELECT 1")
+        except Exception:
+            return {"status": "database unavailable"}, 503
+        return {"status": "ok"}
 
     @app.context_processor
     def inject_globals():
