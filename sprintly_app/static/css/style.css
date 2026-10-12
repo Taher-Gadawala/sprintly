@@ -606,3 +606,9 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .pw-weak .pw-text { color: #A61B2E; }
 .pw-okay .pw-text { color: #8A5A12; }
 .pw-strong .pw-text { color: #1F7A4C; }
+
+/* ---------- error pages ---------- */
+.error-card { text-align: center; }
+.error-code { margin: 0; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 3.2rem; font-weight: 700; line-height: 1; color: var(--primary); }
+.error-card h1 { font-size: 1.3rem; margin: 10px 0 8px; }
+.error-card .btn { margin-top: 12px; }
