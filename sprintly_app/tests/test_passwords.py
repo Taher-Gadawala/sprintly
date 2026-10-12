@@ -52,3 +52,27 @@ def test_strength_labels():
     assert passwords.strength("Password123!") == "weak"
     assert passwords.strength("Orange-Tiger-42!") == "strong"
     assert passwords.strength("Zebra-Fig-9!") == "okay"
+
+
+# ---- the pages that set a password show the rules and the live hint (FS2101-313) ----
+
+def test_profile_and_invite_pages_use_the_live_hint(world, login, app, monkeypatch):
+    import database as db
+    page = login("member1@demo.com").get("/profile").get_data(as_text=True)
+    assert "data-password-rules" in page and "password_hint.js" in page and 'minlength="10"' in page
+    assert "At least 8 characters" not in page
+    import invites
+    from werkzeug.security import generate_password_hash
+    uid = db.execute("INSERT INTO users (name,email,password_hash,role,group_id,status) VALUES ('N','n@x.com','!','member',?,'pending')", (world["g1"],))
+    invite_page = app.test_client().get(f"/invite/{invites.create_invite(uid)}").get_data(as_text=True)
+    assert "data-password-rules" in invite_page and 'minlength="10"' in invite_page
+
+
+def test_hint_script_and_styles_exist_and_state_the_same_limits():
+    import os
+    root = os.path.dirname(os.path.dirname(__file__))
+    js = open(os.path.join(root, "static", "js", "password_hint.js")).read()
+    css = open(os.path.join(root, "static", "css", "style.css")).read()
+    assert "MIN = 10" in js and "MAX = 128" in js and "weak" in js and "okay" in js and "strong" in js
+    assert ".pw-weak" in css and ".pw-okay" in css and ".pw-strong" in css
+    assert (passwords.MIN_LENGTH, passwords.MAX_LENGTH) == (10, 128)

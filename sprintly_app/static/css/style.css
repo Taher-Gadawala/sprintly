@@ -594,3 +594,15 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .entry-link { display: inline-block; background: none; border: 0; padding: 2px 4px; font: inherit; font-size: .78rem; color: var(--primary); text-decoration: underline; cursor: pointer; }
 .entry-link:hover, .entry-link:focus-visible { text-decoration: none; }
 .entry-link-danger { color: var(--danger); }
+
+/* ---------- live password strength hint ---------- */
+.pw-hint { margin-top: 6px; }
+.pw-meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.pw-meter span { display: block; height: 100%; width: 0; transition: width .2s, background-color .2s; }
+.pw-weak .pw-meter span { width: 33%; background: var(--danger); }
+.pw-okay .pw-meter span { width: 66%; background: #B7791F; }
+.pw-strong .pw-meter span { width: 100%; background: #1F7A4C; }
+.pw-text { margin: 4px 0 0; font-size: .78rem; color: var(--ink-soft); }
+.pw-weak .pw-text { color: #A61B2E; }
+.pw-okay .pw-text { color: #8A5A12; }
+.pw-strong .pw-text { color: #1F7A4C; }

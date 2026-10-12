@@ -19,12 +19,11 @@
     </div>
     <div class="field">
       <label>New password</label>
-      <input type="password" name="new_password" required minlength="8" autocomplete="new-password">
-      <p class="hint" style="margin:4px 0 0">At least 8 characters.</p>
+      <input type="password" name="new_password" required minlength="10" maxlength="128" autocomplete="new-password" data-password-rules>
     </div>
     <div class="field">
       <label>Confirm new password</label>
-      <input type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+      <input type="password" name="confirm_password" required minlength="10" maxlength="128" autocomplete="new-password">
     </div>
     <button class="btn btn-primary" type="submit">Update password</button>
   </form>
