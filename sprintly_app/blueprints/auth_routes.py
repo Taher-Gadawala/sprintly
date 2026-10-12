@@ -8,9 +8,15 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import database as db
 import invites
+import lockout
+import passwords
 from auth import login_required, current_user
 
 bp = Blueprint("auth", __name__)
+
+
+# Checked against when the email is unknown, so a wrong email takes as long as a wrong password.
+_DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -18,11 +24,21 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        wait = lockout.minutes_left(email)
+        if wait:
+            # Even the right password is refused while locked, and unknown emails get the same message.
+            flash(f"Too many failed log-in attempts. Please wait {wait} minute{'s' if wait != 1 else ''} and try again.", "error")
+            return render_template("login.html", email=email), 429
         user = db.query("SELECT * FROM users WHERE lower(email)=?", (email,), one=True)
-        if user and user["status"] == "active" and check_password_hash(user["password_hash"], password):
+        good = check_password_hash(user["password_hash"] if user else _DUMMY_HASH, password)
+        if user and user["status"] == "active" and good:
+            lockout.clear(email)
             session.clear()
             session["user_id"] = user["id"]
             return redirect(url_for("main.index"))
+        if lockout.record_failure(email):
+            flash(f"Too many failed log-in attempts. This email is blocked for {lockout.LOCK_MINUTES} minutes.", "error")
+            return render_template("login.html", email=email), 429
         flash("Incorrect email or password.", "error")
     return render_template("login.html")
 
@@ -33,9 +49,6 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
-MIN_PASSWORD = 8
-
-
 @bp.route("/invite/<token>", methods=["GET", "POST"])
 def accept_invite(token):
     user = invites.find_pending_user(token)
@@ -44,8 +57,9 @@ def accept_invite(token):
     if request.method == "POST":
         password = request.form.get("password", "")
         confirm = request.form.get("confirm", "")
-        if len(password) < MIN_PASSWORD:
-            flash(f"Password must be at least {MIN_PASSWORD} characters.", "error")
+        problem = passwords.error_message(password, user["email"], user["name"])
+        if problem:
+            flash(problem, "error")
         elif password != confirm:
             flash("The two passwords do not match.", "error")
         else:
@@ -65,8 +79,8 @@ def profile():
         confirm = request.form.get("confirm_password", "")
         if not check_password_hash(user["password_hash"], current):
             flash("Your current password is incorrect.", "error")
-        elif len(new) < MIN_PASSWORD:
-            flash(f"New password must be at least {MIN_PASSWORD} characters.", "error")
+        elif passwords.error_message(new, user["email"], user["name"]):
+            flash(passwords.error_message(new, user["email"], user["name"]), "error")
         elif new != confirm:
             flash("The new passwords do not match.", "error")
         elif check_password_hash(user["password_hash"], new):
