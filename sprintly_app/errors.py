@@ -1,15 +1,21 @@
-"""Friendly error pages (FS2101-359).
+"""Friendly error pages (FS2101-359) and the error log (FS2101-360).
 
 People see a short, plain page. They never see a stack trace, a file path or SQL. The 500
 page shows a short reference; the same reference is written next to the full traceback in
 the log file, so an admin can find exactly what happened.
 """
 import logging
+import os
 import uuid
+from logging.handlers import RotatingFileHandler
 
 from flask import render_template, request, session
 from werkzeug.exceptions import BadRequest, HTTPException
 
+import database as db
+
+LOG_MAX_BYTES = 1_000_000          # about 1 MB per file ...
+LOG_BACKUPS = 3                    # ... and 3 older files kept, so the log can never fill the disk
 LOGGER_NAME = "sprintly"
 
 COPY = {
@@ -22,12 +28,35 @@ COPY = {
 }
 
 
+def log_dir(app):
+    return app.config.get("LOG_DIR") or os.environ.get("SPRINTLY_LOG_DIR") or os.path.join(os.path.dirname(db.DB_PATH), "logs")
+
+
+def configure_logging(app):
+    """File log with rotation. Skipped in tests unless a LOG_DIR is given, so test runs write no files."""
+    logger = logging.getLogger(LOGGER_NAME)
+    logger.setLevel(logging.INFO)
+    for old in [h for h in logger.handlers if getattr(h, "_sprintly", False)]:
+        logger.removeHandler(old)                       # create_app() can run many times (tests)
+        old.close()
+    if app.config.get("TESTING") and not app.config.get("LOG_DIR"):
+        return logger
+    folder = log_dir(app)
+    os.makedirs(folder, exist_ok=True)
+    handler = RotatingFileHandler(os.path.join(folder, "sprintly.log"), maxBytes=LOG_MAX_BYTES,
+                                  backupCount=LOG_BACKUPS, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    handler._sprintly = True
+    logger.addHandler(handler)
+    return logger
+
+
 def _who():
     return session.get("user_id", "anonymous")
 
 
 def register(app):
-    logger = logging.getLogger(LOGGER_NAME)
+    logger = configure_logging(app)
 
     def page(code, detail=None, reference=None):
         title, message = COPY.get(code, ("Something went wrong", "Please go back and try again."))
