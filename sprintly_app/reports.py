@@ -5,10 +5,21 @@ from flask import Blueprint, flash, redirect, render_template, url_for
 
 import database as db
 import stats
+import task_types
 import timeutil
 from auth import login_required, get_sprint_or_404
 
 bp = Blueprint("reports", __name__)
+
+
+def type_counts(completed, still_open, carried):
+    """One row per task type (all four, even when 0): how many tasks, how many finished."""
+    rows = []
+    for value in task_types.VALUES:
+        done = sum(1 for t in completed if t["type"] == value)
+        total = done + sum(1 for t in still_open if t["type"] == value) + sum(1 for t in carried if t["type"] == value)
+        rows.append({"type": value, "label": task_types.LABELS[value], "total": total, "completed": done})
+    return rows
 
 
 def sprint_report(sprint):
@@ -21,7 +32,7 @@ def sprint_report(sprint):
     completed = [t for t in in_sprint if t["stage"] == "completed"]
     still_open = [t for t in in_sprint if t["stage"] != "completed"]          # only while the sprint is still running
     carried = db.query(
-        """SELECT t.id, t.title, t.expected_hours, a.name AS assignee_name, c.to_sprint_id, s.name AS to_sprint_name
+        """SELECT t.id, t.title, t.type, t.expected_hours, a.name AS assignee_name, c.to_sprint_id, s.name AS to_sprint_name
            FROM sprint_carryover c JOIN tasks t ON t.id = c.task_id
            LEFT JOIN users a ON a.id = t.assignee_id LEFT JOIN sprints s ON s.id = c.to_sprint_id
            WHERE c.from_sprint_id = ? AND t.deleted_at IS NULL ORDER BY t.title""",
@@ -33,6 +44,7 @@ def sprint_report(sprint):
     started = timeutil.parse_db_utc(sprint["started_at"]) if sprint["started_at"] else None
     finished = timeutil.parse_db_utc(sprint["completed_at"]) if sprint["completed_at"] else timeutil.now_utc()
     return {
+        "by_type": type_counts(completed, still_open, carried),
         "planned_hours": planned,
         "actual_hours": actual,
         "variance_hours": round(actual - planned, 2),
