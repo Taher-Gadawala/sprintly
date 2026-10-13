@@ -24,6 +24,9 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        if not email or not password:
+            flash("Enter both your email and your password.", "error")
+            return render_template("login.html", email=email), 400
         wait = lockout.minutes_left(email)
         if wait:
             # Even the right password is refused while locked, and unknown emails get the same message.
@@ -40,6 +43,7 @@ def login():
             flash(f"Too many failed log-in attempts. This email is blocked for {lockout.LOCK_MINUTES} minutes.", "error")
             return render_template("login.html", email=email), 429
         flash("Incorrect email or password.", "error")
+        return render_template("login.html", email=email)
     return render_template("login.html")
 
 
