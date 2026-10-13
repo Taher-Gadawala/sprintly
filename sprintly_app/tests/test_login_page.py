@@ -75,3 +75,23 @@ def test_login_button_and_panel_meet_contrast_4_5_to_1():
     dark = [l for l in css.splitlines() if l.strip().startswith("--primary-dark:")][0].split("#")[1][:6]
     ratio = 1.05 / (lum("#" + dark) + 0.05)                           # white text on the dark orange
     assert ratio >= 4.5, ratio
+
+
+def test_logo_files_exist_and_are_served(app):
+    client = app.test_client()
+    for name in ("sprintly-logo.png", "sprintly-icon.png", "favicon.png"):
+        assert os.path.getsize(os.path.join(ROOT, "static", "img", name)) > 0
+        resp = client.get("/static/img/" + name)
+        assert resp.status_code == 200 and resp.data.startswith(b"\x89PNG")
+
+
+def test_login_page_shows_the_logo_with_alt_text_and_sets_the_favicon(app):
+    html = app.test_client().get("/login").get_data(as_text=True)
+    assert 'src="/static/img/sprintly-logo.png"' in html and 'alt="Sprintly"' in html
+    assert 'rel="icon"' in html and "/static/img/favicon.png" in html
+
+
+def test_sidebar_uses_the_icon_as_a_decorative_image(world, login):
+    html = login("member1@demo.com").get("/my-tasks").get_data(as_text=True)
+    assert 'src="/static/img/sprintly-icon.png"' in html
+    assert 'class="mark"' in html and 'alt=""' in html

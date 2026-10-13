@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}Sprintly{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -12,7 +13,7 @@
 <body class="{{ 'has-sidebar' if current_user else '' }}">
   {% if current_user %}
   <aside class="sidebar">
-    <a href="{{ url_for('main.index') }}" class="brand"><span class="mark"></span> Sprintly</a>
+    <a href="{{ url_for('main.index') }}" class="brand"><img class="mark" src="{{ url_for('static', filename='img/sprintly-icon.png') }}" alt="" width="28" height="28"> Sprintly</a>
     <a href="https://sprintly.com" target="_blank" rel="noopener" class="brand-url">sprintly.com</a>
 
     <nav class="sidebar-nav">
