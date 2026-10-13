@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import empty_state %}
+{% from "_macros.html" import empty_state, type_select %}
 {% block title %}{{ board['name'] }} · Sprintly{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -66,6 +66,7 @@
                 <label>Description</label>
                 <textarea name="description" rows="2"></textarea>
               </div>
+              {{ type_select('task') }}
               <div class="field">
                 <label>Priority</label>
                 <select name="priority">

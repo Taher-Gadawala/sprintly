@@ -1,3 +1,4 @@
+{% from "_macros.html" import type_select, type_badge %}
 {% set can_edit = can_edit_task(current_user, t, sprint) %}
 <div class="task-card priority-{{ t['priority'] }}">
   <div class="task-top">
@@ -79,6 +80,7 @@
           <form method="POST" action="{{ url_for('tasks.edit_task', task_id=t['id']) }}">
             <div class="field"><label>Title</label><input type="text" name="title" value="{{ t['title'] }}"></div>
             <div class="field"><label>Description</label><textarea name="description" rows="3">{{ t['description'] or '' }}</textarea></div>
+            {{ type_select(t['type']) }}
             <div class="field">
               <label>Priority</label>
               <select name="priority">

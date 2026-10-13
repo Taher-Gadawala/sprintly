@@ -625,3 +625,11 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
   .login-points, .login-url { display: none; }
   .login-form { padding: 24px 20px; }
 }
+
+/* ---------- task type (Bug / Task / Feature / US) ---------- */
+.type-help { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: var(--border); color: var(--ink); font-size: .68rem; font-weight: 700; cursor: help; margin-left: 4px; }
+.badge-type { text-transform: none; letter-spacing: 0; font-size: .7rem; }
+.badge-type-bug { color: #8E1426; background: #FBE4E7; }
+.badge-type-task { color: #4A433D; background: #ECE6DF; }
+.badge-type-feature { color: #1B5E7A; background: #DDF0F8; }
+.badge-type-us { color: #4F2D8F; background: #ECE5FA; }

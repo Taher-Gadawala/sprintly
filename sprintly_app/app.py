@@ -12,6 +12,7 @@ from flask import Flask
 import csrf
 import database as db
 import errors
+import task_types
 import timeutil
 from auth import can_create_task, can_edit_task, current_user, sidebar_nav
 import reports
@@ -66,6 +67,10 @@ def create_app(config=None):
     app.jinja_env.globals["can_edit_task"] = can_edit_task       # templates ask the SAME function as the routes
     app.jinja_env.globals["can_create_task"] = can_create_task
     app.jinja_env.globals["is_overdue"] = timeutil.is_overdue     # {% if is_overdue(task) %}
+
+    app.jinja_env.globals["task_types"] = task_types.TYPES           # (value, label, help) for the Type dropdown
+    app.jinja_env.globals["task_type_labels"] = task_types.LABELS
+    app.jinja_env.globals["task_type_help"] = task_types.HELP
 
     app.jinja_env.filters["kl"] = timeutil.format_kl     # {{ row['created_at']|kl }}
 
