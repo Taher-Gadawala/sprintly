@@ -112,12 +112,14 @@ def make_sprint(world):
 @pytest.fixture
 def make_task(world):
     def _make(title="Task", assignee=None, sprint_id=None, expected_hours=2, stage=None,
-              created_by=None, priority="medium", due=None, description=None):
+              created_by=None, priority="medium", due=None, description=None, type=None):
         values = dict(board_id=world["board"], sprint_id=sprint_id, title=title, description=description,
                       priority=priority, tag="WEB-104", assignee_id=assignee, expected_hours=expected_hours,
                       expected_delivery_date=due, created_by=created_by or world["manager"])
         if stage:
             values["stage"] = stage
+        if type:
+            values["type"] = type
         return db.execute(
             f"INSERT INTO tasks ({','.join(values)}) VALUES ({','.join('?' * len(values))})",
             tuple(values.values()),
