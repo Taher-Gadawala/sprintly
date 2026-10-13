@@ -20,6 +20,16 @@
 </div>
 
 <section class="card" style="margin-bottom:18px">
+  <h3>Tasks by type</h3>
+  <table class="entries-table">
+    <tr><th>Type</th><th>Tasks</th><th>Completed</th></tr>
+    {% for row in r['by_type'] %}
+    <tr><td><span class="badge badge-type badge-type-{{ row['type'] }}">{{ row['label'] }}</span></td><td>{{ row['total'] }}</td><td>{{ row['completed'] }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="card" style="margin-bottom:18px">
   <h3>Completed ({{ r['completed']|length }}) &middot; {{ r['completed_hours'] }}h estimated</h3>
   {% if r['completed'] %}
   <table class="entries-table">

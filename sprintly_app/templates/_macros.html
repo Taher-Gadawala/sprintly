@@ -2,3 +2,20 @@
 {% macro empty_state(title, hint=None) %}
 <div class="empty-mini"><strong>{{ title }}</strong>{% if hint %}<span>{{ hint }}</span>{% endif %}</div>
 {% endmacro %}
+
+{# Task type (FS2101-378). The select carries a tooltip that explains all four types. #}
+{% macro type_select(selected='task') %}
+<div class="field">
+  <label>Type <span class="type-help" title="{% for value, label, help in task_types %}{{ label }}: {{ help }}{{ '\n' if not loop.last }}{% endfor %}" aria-hidden="true">?</span></label>
+  <select name="type" aria-label="Task type" title="{% for value, label, help in task_types %}{{ label }}: {{ help }}{{ '\n' if not loop.last }}{% endfor %}">
+    {% for value, label, help in task_types %}
+    <option value="{{ value }}" title="{{ help }}" {{ 'selected' if (selected or 'task') == value }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+</div>
+{% endmacro %}
+
+{# Small coloured pill: Bug / Task / Feature / US (FS2101-379). #}
+{% macro type_badge(task) %}
+<span class="badge badge-type badge-type-{{ task['type'] or 'task' }}" title="{{ task_type_help[task['type'] or 'task'] }}">{{ task_type_labels[task['type'] or 'task'] }}</span>
+{% endmacro %}

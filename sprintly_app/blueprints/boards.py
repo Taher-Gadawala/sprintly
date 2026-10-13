@@ -4,6 +4,7 @@ from flask import Blueprint, request, render_template, redirect, url_for, flash,
 
 import database as db
 import stats
+import task_types
 from auth import login_required, current_user, can_view_group, can_manage_group, can_run_sprint, get_board_or_404
 
 bp = Blueprint("boards", __name__)
@@ -57,10 +58,12 @@ VALID_PRIORITIES = ("low", "medium", "high", "urgent")
 def _read_filters():
     """Filters come from the URL (?q=&assignee=&priority=) so a filtered board can be bookmarked or shared."""
     priority = request.args.get("priority", "")
+    task_type = request.args.get("type", "")
     return {
         "q": request.args.get("q", "").strip()[:100],
         "assignee": request.args.get("assignee", ""),          # '', 'me', 'unassigned' or a user id
         "priority": priority if priority in VALID_PRIORITIES else "",
+        "type": task_type if task_type in task_types.VALUES else "",     # '', bug, task, feature or us
     }
 
 
@@ -69,6 +72,8 @@ def _matches(task, f, user):
     if q and q not in (task["title"] or "").lower() and q not in (task["description"] or "").lower():
         return False
     if f["priority"] and task["priority"] != f["priority"]:
+        return False
+    if f["type"] and task["type"] != f["type"]:
         return False
     who = f["assignee"]
     if who == "me":

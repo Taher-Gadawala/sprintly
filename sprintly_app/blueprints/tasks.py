@@ -1,6 +1,7 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
 import database as db
+import task_types
 import validators
 from auth import (
     login_required, current_user, can_create_task, can_edit_task, can_change_status, can_run_sprint, is_assignee,
@@ -32,13 +33,18 @@ def create_task(board_id):
         except ValueError as err:
             flash(str(err), "error")
             return redirect(url_for("boards.view_board", board_id=board_id))
+    try:
+        task_type = task_types.parse(request.form.get("type"))       # blank = Task
+    except ValueError as err:
+        flash(str(err), "error")
+        return redirect(url_for("boards.view_board", board_id=board_id))
     assignee_id = request.form.get("assignee_id") or None
     tid = db.execute(
         """INSERT INTO tasks (board_id, title, description, priority, tag, assignee_id,
-           expected_hours, expected_delivery_date, created_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+           expected_hours, expected_delivery_date, created_by, type)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (board_id, title, description, priority, board["tag"], assignee_id,
-         expected_hours, expected_delivery_date, user["id"]),
+         expected_hours, expected_delivery_date, user["id"], task_type),
     )
     db.log_history("task", tid, title, "created", user["id"], board["group_id"])
     return redirect(url_for("boards.view_board", board_id=board_id))
@@ -73,6 +79,14 @@ def edit_task(task_id):
     if priority not in VALID_PRIORITIES:
         priority = task["priority"]
 
+    task_type = task["type"]
+    if "type" in form:                               # same rule as above: only change what the form sent
+        try:
+            task_type = task_types.parse(form["type"])
+        except ValueError as err:
+            flash(str(err), "error")
+            return redirect(back)
+
     expected_hours = task["expected_hours"]
     if form.get("expected_hours", "") != "":
         try:
@@ -105,8 +119,8 @@ def edit_task(task_id):
 
     db.execute(
         """UPDATE tasks SET title=?, description=?, priority=?, expected_hours=?,
-           expected_delivery_date=?, assignee_id=? WHERE id=?""",
-        (title, description, priority, expected_hours, expected_delivery_date, assignee_id, task_id),
+           expected_delivery_date=?, assignee_id=?, type=? WHERE id=?""",
+        (title, description, priority, expected_hours, expected_delivery_date, assignee_id, task_type, task_id),
     )
     db.log_history("task", task_id, title, "updated", user["id"], board["group_id"])
     return redirect(back)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import empty_state %}
+{% from "_macros.html" import empty_state, type_badge %}
 {% block title %}{{ task['title'] }} · Sprintly{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -8,6 +8,7 @@
     <h1>{{ task['title'] }}</h1>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
+    {{ type_badge(task) }}
     <span class="badge badge-{{ task['priority'] }}">{{ task['priority'] }}</span>
     <span class="badge badge-{{ task['stage'] }}">{{ task['stage']|replace('_', ' ') }}</span>
   </div>
