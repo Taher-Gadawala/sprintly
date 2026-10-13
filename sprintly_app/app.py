@@ -11,6 +11,7 @@ from flask import Flask
 
 import csrf
 import database as db
+import errors
 import timeutil
 from auth import can_create_task, can_edit_task, current_user, sidebar_nav
 import reports
@@ -95,6 +96,7 @@ def create_app(config=None):
             today=timeutil.today_kl().isoformat(),     # used for <input min=...> and overdue checks
         )
 
+    errors.register(app)
     _register_cli(app)
     return app
 
