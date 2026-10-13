@@ -11,6 +11,10 @@
     <option value="">Any priority</option>
     {% for p in ['urgent', 'high', 'medium', 'low'] %}<option value="{{ p }}" {{ 'selected' if filters['priority'] == p }}>{{ p|capitalize }}</option>{% endfor %}
   </select>
+  <select name="type" aria-label="Filter by type">
+    <option value="">Any type</option>
+    {% for value, label, help in task_types %}<option value="{{ value }}" {{ 'selected' if filters['type'] == value }}>{{ label }}</option>{% endfor %}
+  </select>
   <button class="btn btn-outline btn-sm" type="submit">Filter</button>
   {% if filters_active %}<a class="btn btn-outline btn-sm" href="{{ url_for('boards.view_board', board_id=board['id'], sort=sort) }}">Clear filters</a>
   <span class="hint">Showing matching tasks only. Totals still cover the whole sprint.</span>{% endif %}
