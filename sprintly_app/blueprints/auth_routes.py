@@ -9,7 +9,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import database as db
 import invites
 import lockout
+import mailer
 import passwords
+import resets
 from auth import login_required, current_user
 
 bp = Blueprint("auth", __name__)
@@ -45,6 +47,57 @@ def login():
         flash("Incorrect email or password.", "error")
         return render_template("login.html", email=email)
     return render_template("login.html")
+
+
+NEUTRAL_RESET_MESSAGE = (
+    "If that email belongs to an active account, a reset link is on its way. "
+    "It works once and expires in 1 hour. You can ask for up to 3 links per hour."
+)
+
+
+@bp.route("/forgot", methods=["GET", "POST"])
+def forgot_password():
+    """Always answers the same way, so the page never reveals which emails have accounts."""
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()[:254]
+        if mailer.is_valid_email(email) and not resets.too_many_requests(email):
+            resets.record_request(email)
+            user = db.query("SELECT * FROM users WHERE lower(email)=? AND status='active'", (email,), one=True)
+            if user:
+                token = resets.create(user["id"])
+                link = url_for("auth.reset_password", token=token, _external=True)
+                mailer.send_email(
+                    user["email"], "Reset your Sprintly password",
+                    f"Hi {user['name']},\n\nSomeone asked to reset the password for this account. Open this link to choose a new one "
+                    f"(it works once and expires in {resets.RESET_MINUTES} minutes):\n\n{link}\n\n"
+                    "If this was not you, ignore this email and your password stays the same.\n",
+                )
+        flash(NEUTRAL_RESET_MESSAGE, "success")
+        return redirect(url_for("auth.forgot_password"))
+    return render_template("forgot.html")
+
+
+@bp.route("/reset/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    found = resets.find_valid(token)
+    if found is None:
+        return render_template("reset.html", invalid=True), 410
+    reset_row, user = found
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm", "")
+        problem = passwords.error_message(password, user["email"], user["name"])
+        if problem:
+            flash(problem, "error")
+        elif password != confirm:
+            flash("The two passwords do not match.", "error")
+        else:
+            db.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(password), user["id"]))
+            resets.finish(reset_row)
+            lockout.clear(user["email"])          # a locked-out person who resets can log in straight away
+            flash("Your password has been changed. You can log in now.", "success")
+            return redirect(url_for("auth.login"))
+    return render_template("reset.html", invalid=False, person=user)
 
 
 @bp.route("/logout")
