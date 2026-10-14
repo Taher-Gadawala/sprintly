@@ -2,6 +2,7 @@ from flask import Blueprint, request, render_template, redirect, url_for, flash,
 
 import database as db
 import mailer
+import sprint_members
 import stats
 import timeutil
 import validators
@@ -54,6 +55,7 @@ def create_sprint(board_id):
     for uid in request.form.getlist("member_ids"):
         if uid.isdigit() and int(uid) in allowed:      # ignore ids from outside the group
             db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sid, int(uid)))
+    sprint_members.sync(sid)
     db.log_history("sprint", sid, name, "created", user["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sid))
 
@@ -212,6 +214,7 @@ def edit_sprint(sprint_id):
         "UPDATE sprints SET name=?, scrum_master_id=?, end_date=?, product_owner_email=? WHERE id=?",
         (name, scrum_master_id, end_date, product_owner_email, sprint_id),
     )
+    sprint_members.sync(sprint_id)                    # the Scrum Master may have changed
     db.log_history("sprint", sprint_id, name, "details updated", user["id"], board["group_id"])
     if scrum_master_id != sprint["scrum_master_id"]:
         sm = db.query("SELECT name FROM users WHERE id=?", (scrum_master_id,), one=True) if scrum_master_id else None
@@ -257,6 +260,7 @@ def start_sprint(sprint_id):
         "UPDATE sprints SET status='active', start_date=?, started_at=datetime('now'), planned_hours=? WHERE id=?",
         (timeutil.today_kl().isoformat(), planned, sprint_id),
     )
+    sprint_members.sync(sprint_id)
     db.log_history("sprint", sprint_id, sprint["name"], "started", user["id"], board["group_id"])
     # Starting a sprint from the board page should keep you on the board --
     # that's where you'll see it switch from a Planning column to live
@@ -308,6 +312,7 @@ def complete_sprint(sprint_id):
             )
 
     db.log_history("sprint", sprint_id, sprint["name"], "completed", user["id"], board["group_id"])
+    sprint_members.sync(target["id"] if target else None)      # carried-over tasks bring their assignees along
     destination = f"sprint {target['name']}" if target else "the backlog"
     for t in unfinished:
         db.log_history("task", t["id"], t["title"], f"carried over from {sprint['name']} to {destination}",
