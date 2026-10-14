@@ -1,6 +1,8 @@
 {% from "_macros.html" import type_select, type_badge %}
 {% set can_edit = can_edit_task(current_user, t, sprint) %}
-<div class="task-card priority-{{ t['priority'] }}">
+{% set can_drag = sprint['status'] == 'active' and (can_manage or t['assignee_id'] == current_user['id']) %}
+<div class="task-card priority-{{ t['priority'] }}"
+     {% if can_drag %}draggable="true" data-task-id="{{ t['id'] }}" data-stage="{{ t['stage'] }}" data-move-url="{{ url_for('tasks.move_task', task_id=t['id']) }}"{% endif %}>
   <div class="task-top">
     <div>
       {% if t['tag'] %}<span class="card-id">{{ t['tag'] }}-{{ t['id'] }}</span>{% endif %}
