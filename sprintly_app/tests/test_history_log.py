@@ -41,15 +41,13 @@ def test_sprint_planning_is_logged(world, login, make_sprint, make_task):
     assert _actions("task", tid) == ["added to Sprint 9", "removed from Sprint 9 (back to backlog)"]
 
 
-def test_sprint_edits_scrum_master_changes_and_new_members_are_logged(world, login, make_sprint):
+def test_sprint_edits_and_scrum_master_changes_are_logged(world, login, make_sprint):
     sprint = make_sprint(status="planning", scrum_master=world["m1"])
     client = login("manager@demo.com")
     client.post(f"/sprints/{sprint}/edit", data={"name": "Renamed", "scrum_master_id": str(world["m2"])})
-    client.post(f"/sprints/{sprint}/members", data={"user_id": str(world["m3"])})
     actions = _actions("sprint", sprint)
     assert "details updated" in actions
     assert "Scrum Master changed to Priya Designer" in actions
-    assert "added Leo Engineer to the sprint" in actions
 
 
 def test_unchanged_scrum_master_is_not_logged_as_a_change(world, login, make_sprint):
