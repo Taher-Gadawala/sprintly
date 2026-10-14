@@ -74,7 +74,7 @@
 {% include "_effort_by_member.html" %}
 
 <div class="kanban">
-  <div class="kanban-col todo">
+  <div class="kanban-col todo" data-drop-stage="todo">
     <h3><span class="dot"></span> To Do ({{ todo|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in todo %}
@@ -83,7 +83,7 @@
       {{ empty_state('Nothing waiting', 'Every task has been started.') }}
     {% endfor %}
   </div>
-  <div class="kanban-col in_progress">
+  <div class="kanban-col in_progress" data-drop-stage="in_progress">
     <h3><span class="dot"></span> In progress ({{ in_progress|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in in_progress %}
@@ -92,7 +92,7 @@
       {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
     {% endfor %}
   </div>
-  <div class="kanban-col in_review">
+  <div class="kanban-col in_review" data-drop-stage="in_review">
     <h3><span class="dot"></span> In review ({{ in_review|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in in_review %}
@@ -101,7 +101,7 @@
       {{ empty_state('Nothing in review', 'Send finished work here for a check.') }}
     {% endfor %}
   </div>
-  <div class="kanban-col completed">
+  <div class="kanban-col completed" data-drop-stage="completed">
     <h3><span class="dot"></span> Completed ({{ completed|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%"></div></div>
     {% for t in completed %}

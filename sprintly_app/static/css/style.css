@@ -634,3 +634,18 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .badge-type-feature { color: #1B5E7A; background: #DDF0F8; }
 .badge-type-us { color: #4F2D8F; background: #ECE5FA; }
 .card-badges { margin: 2px 0 4px; }
+
+/* ---------- sprint switcher tabs (several active sprints on one board) ---------- */
+.sprint-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; border-bottom: 2px solid var(--border); }
+.sprint-tab { padding: 8px 16px; border-radius: 8px 8px 0 0; color: var(--ink-soft); font-weight: 600; font-size: .9rem; margin-bottom: -2px; border: 2px solid transparent; }
+.sprint-tab:hover { background: var(--primary-tint); text-decoration: none; color: var(--ink); }
+.sprint-tab.active { color: var(--primary-dark); background: var(--surface); border-color: var(--border); border-bottom-color: var(--surface); }
+.sprint-tab:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 1px; }
+
+/* ---------- drag and drop between columns ---------- */
+.task-card[draggable="true"] { cursor: grab; }
+.task-card.dragging { opacity: .45; cursor: grabbing; }
+.drop-ok { outline: 2px dashed var(--primary-dark); outline-offset: -3px; background: var(--primary-tint); }
+.drop-over { background: #F9D3BB; }
+.task-card.drop-saved { box-shadow: 0 0 0 2px #1F7A4C; }
+@media (hover: none) { .task-card[draggable="true"] { cursor: default; } }   /* touch: use the buttons on the card */

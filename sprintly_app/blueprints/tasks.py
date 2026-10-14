@@ -1,4 +1,4 @@
-from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
+from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
 
 import database as db
 import task_types
@@ -187,6 +187,11 @@ ALLOWED_MOVES = {
 }
 
 
+def _wants_json():
+    """Drag and drop sends the move with fetch() and wants a small JSON answer instead of a redirect."""
+    return request.headers.get("X-Requested-With") == "fetch"
+
+
 @bp.route("/tasks/<int:task_id>/move", methods=["POST"])
 @login_required
 def move_task(task_id):
@@ -200,13 +205,18 @@ def move_task(task_id):
     # Board-page kanban cards and the standalone sprint page both submit
     # this form, so send people back to wherever they came from.
     back = request.referrer or url_for("boards.view_board", board_id=task["board_id"])
-    if sprint["status"] != "active":
-        flash("Tasks can only move stages while the sprint is active.", "error")
+
+    def refuse(message):
+        if _wants_json():
+            return jsonify(ok=False, error=message), 409
+        flash(message, "error")
         return redirect(back)
+
+    if sprint["status"] != "active":
+        return refuse("Tasks can only move stages while the sprint is active.")
     new_stage = request.form.get("to", "")
     if (task["stage"], new_stage) not in ALLOWED_MOVES:
-        flash("That move is not allowed. Tasks go To Do, then In progress, then In review, then Completed.", "error")
-        return redirect(back)
+        return refuse("That move is not allowed. Tasks go To Do, then In progress, then In review, then Completed.")
     # completed_at feeds the burndown chart (FS2101-156): set when finished, cleared on reopen
     db.execute(
         "UPDATE tasks SET stage=?, completed_at=CASE WHEN ?='completed' THEN datetime('now') END WHERE id=?",
@@ -217,6 +227,8 @@ def move_task(task_id):
     if not is_assignee(user, task):
         label += " (manager override)"
     db.log_history("task", task_id, task["title"], label, user["id"], board["group_id"])
+    if _wants_json():
+        return jsonify(ok=True, stage=new_stage)
     return redirect(back)
 
 
