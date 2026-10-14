@@ -57,26 +57,10 @@
 <div class="section">
   <h2 style="font-size:1.05rem">Team on this sprint</h2>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    {% for m in members %}
-        <span class="badge badge-role-member member-chip">{{ m['name'] }}
-          {% if can_manage %}
-          <form method="POST" action="{{ url_for('sprints.remove_sprint_member', sprint_id=sprint['id'], user_id=m['id']) }}" class="inline-form"
-                data-confirm="Remove {{ m['name'] }} from this sprint?">
-            <button type="submit" class="chip-remove" aria-label="Remove {{ m['name'] }} from the sprint" title="Remove from sprint">&times;</button>
-          </form>
-          {% endif %}
-        </span>
-        {% else %}<span class="hint">No members added yet.</span>{% endfor %}
+    {% for m in members %}<span class="badge badge-role-member member-chip">{{ m['name'] }}</span>
+    {% else %}<span class="hint">Nobody yet.</span>{% endfor %}
   </div>
-  <details class="disclosure">
-    <summary>+ Add team member</summary>
-    <form method="POST" action="{{ url_for('sprints.add_sprint_member', sprint_id=sprint['id']) }}" style="display:flex;gap:8px;margin-top:8px;max-width:340px">
-      <select name="user_id">
-        {% for m in all_group_members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
-      </select>
-      <button class="btn btn-outline btn-sm" type="submit">Add</button>
-    </form>
-  </details>
+  <p class="hint">People join automatically when a task is assigned to them, when they log time, or when they are the Scrum Master.</p>
 </div>
 
 <div class="kanban" style="grid-template-columns:1fr 1fr">

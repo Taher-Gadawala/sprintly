@@ -1,6 +1,7 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
 
 import database as db
+import sprint_members
 import task_types
 import validators
 from auth import (
@@ -123,6 +124,7 @@ def edit_task(task_id):
         (title, description, priority, expected_hours, expected_delivery_date, assignee_id, task_type, task_id),
     )
     db.log_history("task", task_id, title, "updated", user["id"], board["group_id"])
+    sprint_members.sync(task["sprint_id"])            # a changed assignee changes who is on the sprint
     return redirect(back)
 
 
@@ -136,6 +138,7 @@ def delete_task(task_id):
         abort(403)
     db.execute("UPDATE tasks SET deleted_at=datetime('now') WHERE id=?", (task_id,))
     db.log_history("task", task_id, task["title"], "deleted", user["id"], board["group_id"])
+    sprint_members.sync(task["sprint_id"])
     flash("Task deleted.", "success")
     return redirect(request.referrer or url_for("boards.view_board", board_id=task["board_id"]))
 
@@ -153,6 +156,7 @@ def assign_task_to_sprint(task_id):
     if sprint["board_id"] != task["board_id"] or not can_run_sprint(user, sprint, board):
         abort(403)                                   # sprint planning: Scrum Master / manager only
     db.execute("UPDATE tasks SET sprint_id=? WHERE id=?", (sprint_id, task_id))
+    sprint_members.sync(sprint["id"])
     db.log_history("task", task_id, task["title"], f"added to {sprint['name']}", user["id"], board["group_id"])
     if task["expected_delivery_date"] and sprint["end_date"] and task["expected_delivery_date"] > sprint["end_date"]:
         flash(f"Heads up: '{task['title']}' is due {task['expected_delivery_date']}, after the sprint ends on {sprint['end_date']}.", "warning")
@@ -171,6 +175,7 @@ def remove_from_sprint(task_id):
     if not can_run_sprint(user, sprint, board):
         abort(403)
     db.execute("UPDATE tasks SET sprint_id=NULL WHERE id=?", (task_id,))
+    sprint_members.sync(sprint["id"])
     db.log_history("task", task_id, task["title"], f"removed from {sprint['name']} (back to backlog)", user["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint["id"]))
 
@@ -261,6 +266,7 @@ def log_time(task_id):
         "INSERT INTO time_logs (task_id, user_id, hours, note, sprint_id) VALUES (?, ?, ?, ?, ?)",
         (task_id, user["id"], hours, note, task["sprint_id"]),
     )
+    sprint_members.sync(task["sprint_id"])
     db.log_history("task", task_id, task["title"], f"logged {hours:g}h", user["id"], board["group_id"])
     return redirect(back)
 
@@ -314,6 +320,7 @@ def delete_time_entry(log_id):
         flash("That sprint has finished, so its time entries can no longer be changed.", "error")
         return redirect(back)
     db.execute("DELETE FROM time_logs WHERE id=?", (log_id,))
+    sprint_members.sync(log["sprint_id"])
     db.log_history("task", task["id"], task["title"], f"deleted a time entry ({log['hours']:g}h)",
                    user["id"], board["group_id"])
     flash("Time entry deleted.", "success")

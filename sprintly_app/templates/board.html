@@ -165,29 +165,10 @@
         </div>
       </details>
       {% endif %}
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
-        {% for m in planning_members %}
-        <span class="badge badge-role-member member-chip">{{ m['name'] }}
-          {% if can_manage %}
-          <form method="POST" action="{{ url_for('sprints.remove_sprint_member', sprint_id=planning_sprint['id'], user_id=m['id']) }}" class="inline-form"
-                data-confirm="Remove {{ m['name'] }} from this sprint?">
-            <button type="submit" class="chip-remove" aria-label="Remove {{ m['name'] }} from the sprint" title="Remove from sprint">&times;</button>
-          </form>
-          {% endif %}
-        </span>
-        {% endfor %}
+      <div class="sprint-people" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+        {% for m in planning_members %}<span class="badge badge-role-member member-chip">{{ m['name'] }}</span>
+        {% else %}<span class="hint">Nobody yet: people join automatically when a task is assigned to them.</span>{% endfor %}
       </div>
-      {% if can_manage %}
-      <details class="disclosure">
-        <summary>+ Add team member</summary>
-        <form method="POST" action="{{ url_for('sprints.add_sprint_member', sprint_id=planning_sprint['id']) }}" style="display:flex;gap:6px;margin-top:6px">
-          <select name="user_id" style="width:auto">
-            {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
-          </select>
-          <button class="btn btn-outline btn-sm" type="submit">Add</button>
-        </form>
-      </details>
-      {% endif %}
       {% if can_run_planning %}
       <form method="POST" action="{{ url_for('sprints.start_sprint', sprint_id=planning_sprint['id']) }}" style="margin-top:8px"
             data-confirm="Start this sprint? The backlog snapshot will be locked in.">
@@ -232,16 +213,7 @@
               <label>Product owner / client email (invite)</label>
               <input type="email" name="product_owner_email" placeholder="owner@client.com">
             </div>
-            <div class="field">
-              <label>Team members participating</label>
-              <fieldset class="checkbox-list">
-                {% for m in members %}
-                  <label><input type="checkbox" name="member_ids" value="{{ m['id'] }}"> {{ m['name'] }}</label>
-                {% else %}
-                  <span class="hint">No group members yet.</span>
-                {% endfor %}
-              </fieldset>
-            </div>
+            <p class="hint">Team members join the sprint automatically when a task is assigned to them.</p>
             <button class="btn btn-primary btn-block" type="submit">Create sprint</button>
           </form>
         </div>

@@ -567,8 +567,6 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 
 /* ---------- removable member chips (planning sprint) ---------- */
 .member-chip { display: inline-flex; align-items: center; gap: 6px; }
-.chip-remove { background: none; border: 0; cursor: pointer; color: inherit; font-size: 1rem; line-height: 1; padding: 0 2px; border-radius: 4px; }
-.chip-remove:hover, .chip-remove:focus-visible { color: var(--danger); }
 
 /* ---------- In review stage ---------- */
 .kanban-col.in_review h3 .dot { background: var(--stage-review); }
