@@ -36,6 +36,16 @@
   </div>
 </div>
 
+{% set sprint_arg = active_sprint['id'] if active_sprints|length > 1 else None %}
+{% if active_sprints|length > 1 %}
+<nav class="sprint-tabs" aria-label="Active sprints on this board">
+  {% for s in active_sprints %}
+  <a href="{{ url_for('boards.view_board', board_id=board['id'], sprint=s['id'], sort=sort, q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None, type=filters['type'] or None) }}"
+     class="sprint-tab {{ 'active' if s['id'] == active_sprint['id'] }}" {% if s['id'] == active_sprint['id'] %}aria-current="page"{% endif %}>{{ s['name'] }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
 {% include "_board_filters.html" %}
 
 <div class="scrumboard">
@@ -48,8 +58,8 @@
     </div>
     <div class="board-column-actions">
       <div class="sort-tabs" style="margin-bottom:8px">
-        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='priority', q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None, type=filters['type'] or None) }}" class="{{ 'active' if sort=='priority' }}">Priority</a>
-        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='recent', q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None, type=filters['type'] or None) }}" class="{{ 'active' if sort=='recent' }}">Recent</a>
+        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='priority', sprint=sprint_arg, q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None, type=filters['type'] or None) }}" class="{{ 'active' if sort=='priority' }}">Priority</a>
+        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='recent', sprint=sprint_arg, q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None, type=filters['type'] or None) }}" class="{{ 'active' if sort=='recent' }}">Recent</a>
       </div>
       {% if can_create_task(current_user, board) %}
       <details class="disclosure">
