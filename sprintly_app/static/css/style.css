@@ -647,3 +647,4 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .drop-over { background: #F9D3BB; }
 .task-card.drop-saved { box-shadow: 0 0 0 2px #1F7A4C; }
 @media (hover: none) { .task-card[draggable="true"] { cursor: default; } }   /* touch: use the buttons on the card */
+.auth-title { font-size: 1.35rem; margin-bottom: 6px; }

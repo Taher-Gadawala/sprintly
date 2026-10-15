@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Choose a new password · Sprintly{% endblock %}
+{% block flashes %}{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="card auth-card">
+    {% if invalid %}
+      <div class="brand">
+        <h1 class="auth-title">This link does not work</h1>
+        <p class="hint">It may have expired (links last 1 hour), already been used, or been replaced by a newer one.</p>
+      </div>
+      <a class="btn btn-primary btn-block" href="{{ url_for('auth.forgot_password') }}">Ask for a new link</a>
+      <p class="hint" style="text-align:center;margin-top:16px"><a href="{{ url_for('auth.login') }}">&larr; Back to log in</a></p>
+    {% else %}
+      <div class="brand">
+        <h1 class="auth-title">Choose a new password</h1>
+        <p class="hint">For {{ person['email'] }}</p>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="login-alert login-alert-{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="POST">
+        <div class="field">
+          <label for="password">New password</label>
+          <input id="password" type="password" name="password" required minlength="10" maxlength="128" autofocus autocomplete="new-password" data-password-rules>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" type="password" name="confirm" required minlength="10" maxlength="128" autocomplete="new-password">
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Change password</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
