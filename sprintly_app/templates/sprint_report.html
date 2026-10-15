@@ -56,13 +56,13 @@
   <h3>Not finished ({{ r['carried']|length + r['still_open']|length }})</h3>
   {% if r['carried'] or r['still_open'] %}
   <table class="entries-table">
-    <tr><th>Task</th><th>Assignee</th><th>Estimate</th><th>Went to</th></tr>
+    <tr><th>Task</th><th>Assignee</th><th>Estimate</th><th>Stage</th><th>Went to</th></tr>
     {% for t in r['carried'] %}
     <tr><td><a href="{{ url_for('task_views.view_task', task_id=t['id']) }}">{{ t['title'] }}</a></td><td>{{ t['assignee_name'] or '—' }}</td><td>{{ t['expected_hours'] or 0 }}h</td>
-        <td>{{ t['to_sprint_name'] or 'Backlog' }}</td></tr>
+        <td>{{ t['stage_at_completion']|stage_label }}</td><td>{{ t['to_sprint_name'] or 'Backlog' }}</td></tr>
     {% endfor %}
     {% for t in r['still_open'] %}
-    <tr><td><a href="{{ url_for('task_views.view_task', task_id=t['id']) }}">{{ t['title'] }}</a></td><td>{{ t['assignee_name'] or '—' }}</td><td>{{ t['expected_hours'] or 0 }}h</td><td>Still open</td></tr>
+    <tr><td><a href="{{ url_for('task_views.view_task', task_id=t['id']) }}">{{ t['title'] }}</a></td><td>{{ t['assignee_name'] or '—' }}</td><td>{{ t['expected_hours'] or 0 }}h</td><td>{{ t['stage']|stage_label }}</td><td>Still open</td></tr>
     {% endfor %}
   </table>
   {% else %}<p class="hint">Every task was finished. Nothing carried over.</p>{% endif %}
