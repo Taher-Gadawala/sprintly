@@ -132,6 +132,21 @@ def _register_cli(app):
         )
         click.echo(f"Admin {email} created.")
 
+    @app.cli.command("prediction-report")
+    def prediction_report():
+        """How accurate is the sprint forecast? Replays every started sprint:  flask --app app prediction-report"""
+        import prediction
+        import stats
+        sprints = db.query("SELECT * FROM sprints WHERE status IN ('completed', 'active') AND start_date IS NOT NULL ORDER BY id")
+        click.echo(f"{'Sprint':<24}{'Days':>5}{'Predictions':>13}{'Model error (h)':>17}{'Naive error (h)':>17}")
+        for sprint in sprints:
+            values = [v for _, v in stats.daily_remaining_for(sprint)]
+            result = prediction.backtest(values)
+            fmt = lambda x: "-" if x is None else f"{x:.2f}"
+            click.echo(f"{sprint['name'][:23]:<24}{len(values):>5}{result['samples']:>13}{fmt(result['model_mae']):>17}{fmt(result['naive_mae']):>17}")
+        click.echo("Model error = average gap between the predicted and real remaining hours for the NEXT day. "
+                   "Naive = guessing tomorrow equals today. Lower is better; '-' means fewer than 4 days of data.")
+
 
 if __name__ == "__main__":
     # Debug mode exposes an interactive console to anyone who can reach the

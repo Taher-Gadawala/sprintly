@@ -175,6 +175,13 @@ def burndown_series(sprint):
     }
 
 
+def daily_remaining_for(sprint):
+    """[(date, remaining hours at the end of that day)] for one sprint (used by the prediction report)."""
+    start_dt, _, cutoff = _sprint_window(sprint)
+    timeline = _remaining_timeline(sprint["id"], cutoff)
+    return prediction.daily_remaining(timeline, sprint_planned_hours(sprint["id"]), start_dt, cutoff)
+
+
 def effort_series(sprint):
     if not sprint["start_date"]:
         return {"start_iso": None, "cumulative": []}
