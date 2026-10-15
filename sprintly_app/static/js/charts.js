@@ -43,11 +43,20 @@ function showEmptyNote(canvas) {
   if (note) note.textContent = 'Chart appears once the sprint has started.';
 }
 
+// One sentence under the burndown chart: on track / at risk / too early / done.
+function showPrediction(prediction) {
+  const box = document.getElementById('forecastStatus');
+  if (!box || !prediction) return;
+  box.textContent = prediction.message;
+  box.className = 'forecast-status forecast-' + prediction.status;
+}
+
 function renderBurndown(data) {
   const ctx = document.getElementById('burndownChart');
   if (!ctx) return;
   if (!data.start_iso) { showEmptyNote(ctx); return; }
   const startIso = data.start_iso;
+  showPrediction(data.prediction);
 
   new Chart(ctx, {
     type: 'line',

@@ -648,3 +648,10 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .task-card.drop-saved { box-shadow: 0 0 0 2px #1F7A4C; }
 @media (hover: none) { .task-card[draggable="true"] { cursor: default; } }   /* touch: use the buttons on the card */
 .auth-title { font-size: 1.35rem; margin-bottom: 6px; }
+
+/* ---------- forecast sentence under the burndown chart ---------- */
+.forecast-status { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: .9rem; font-weight: 600; background: var(--bg); color: var(--ink-soft); min-height: 1em; }
+.forecast-status:empty { display: none; }
+.forecast-on_track, .forecast-done { background: var(--success-tint); color: #17613B; }
+.forecast-at_risk { background: #FBE4E7; color: #8E1426; }
+.forecast-early { background: #ECE6DF; color: #4A433D; }

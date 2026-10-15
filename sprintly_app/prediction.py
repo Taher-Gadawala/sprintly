@@ -28,7 +28,7 @@ def daily_remaining(timeline, planned, start_dt, cutoff):
     """[(KL date, remaining hours at the end of that day)] from the start day to the cutoff day.
     `timeline` is [(UTC datetime, remaining after that event)], oldest first (stats._remaining_timeline)."""
     day = start_dt.astimezone(timeutil.KL).date()
-    last = cutoff.astimezone(timeutil.KL).date()
+    last = max(cutoff.astimezone(timeutil.KL).date(), day)        # a cutoff before the start still gives one day
     values = []
     while day <= last:
         end_of_day = min(timeutil.kl_day_end_utc(day), cutoff)
