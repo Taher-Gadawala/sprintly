@@ -13,7 +13,8 @@ pytest:
   script:
     - cd sprintly_app
     - pip install -r requirements-dev.txt
-    - pytest
+    - pytest --cov=. --cov-report=term
+  coverage: '/TOTAL.*\s+(\d+%)$/'
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == "main"
