@@ -40,6 +40,11 @@ def create_task(board_id):
         flash(str(err), "error")
         return redirect(url_for("boards.view_board", board_id=board_id))
     assignee_id = request.form.get("assignee_id") or None
+    if assignee_id is not None:
+        allowed = {m["id"] for m in group_members(board["group_id"])}
+        if not assignee_id.isdigit() or int(assignee_id) not in allowed:
+            abort(400)                              # forged id, someone from another group, or a deactivated account
+        assignee_id = int(assignee_id)
     tid = db.execute(
         """INSERT INTO tasks (board_id, title, description, priority, tag, assignee_id,
            expected_hours, expected_delivery_date, created_by, type)
@@ -114,7 +119,8 @@ def edit_task(task_id):
             assignee_id = None                      # explicitly "Unassigned"
         else:
             allowed = {m["id"] for m in group_members(board["group_id"])}
-            if not raw.isdigit() or int(raw) not in allowed:
+            unchanged = raw.isdigit() and int(raw) == task["assignee_id"]      # e.g. a finished task whose owner was deactivated
+            if not raw.isdigit() or (int(raw) not in allowed and not unchanged):
                 abort(400)                          # forged id / someone from another group
             assignee_id = int(raw)
 

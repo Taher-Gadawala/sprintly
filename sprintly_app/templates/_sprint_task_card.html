@@ -97,6 +97,9 @@
               <select name="assignee_id">
                 <option value="">Unassigned</option>
                 {% for m in members %}<option value="{{ m['id'] }}" {{ 'selected' if t['assignee_id']==m['id'] }}>{{ m['name'] }}</option>{% endfor %}
+                {% if t['assignee_id'] and t['assignee_id'] not in members|map(attribute='id') %}
+                <option value="{{ t['assignee_id'] }}" selected>{{ t['assignee_name'] }} (deactivated)</option>
+                {% endif %}
               </select>
             </div>
             <div class="field"><label>Expected hours</label><input type="number" step="0.5" name="expected_hours" value="{{ t['expected_hours'] }}"></div>

@@ -96,7 +96,10 @@ def create_user():
         errors.append("Members must be assigned to a group.")
     if role == "manager" and not managed_ids:
         errors.append("Managers must oversee at least one group.")
-    if db.query("SELECT id FROM users WHERE lower(email)=?", (email,), one=True):
+    existing = db.query("SELECT status FROM users WHERE lower(email)=?", (email,), one=True)
+    if existing and existing["status"] == accounts.DEACTIVATED:
+        errors.append("That email belongs to a deactivated account. Use Reactivate on the Team page instead of adding it again.")
+    elif existing:
         errors.append("That email is already registered.")
 
     if errors:
@@ -132,6 +135,9 @@ def resend_invite(user_id):
         abort(404)
     if user["role"] == "manager" and target["group_id"] not in managed_group_ids(user):
         abort(403)
+    if target["status"] == accounts.DEACTIVATED:
+        flash("That account is deactivated. Reactivate it first.", "error")
+        return redirect(url_for("team.index"))
     if target["status"] != "pending":
         flash("That person has already set up their account.", "error")
         return redirect(url_for("team.index"))
