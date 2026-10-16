@@ -72,6 +72,8 @@ def create_app(config=None):
     app.jinja_env.globals["task_type_labels"] = task_types.LABELS
     app.jinja_env.globals["task_type_help"] = task_types.HELP
 
+    app.jinja_env.filters["stage_label"] = reports.stage_label     # {{ 'in_review'|stage_label }} -> In review
+
     app.jinja_env.filters["kl"] = timeutil.format_kl     # {{ row['created_at']|kl }}
 
     @app.after_request

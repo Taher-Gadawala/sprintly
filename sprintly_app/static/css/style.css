@@ -655,3 +655,10 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .forecast-on_track, .forecast-done { background: var(--success-tint); color: #17613B; }
 .forecast-at_risk { background: #FBE4E7; color: #8E1426; }
 .forecast-early { background: #ECE6DF; color: #4A433D; }
+
+/* ---------- velocity chart on the board page ---------- */
+.velocity-wrap { position: relative; width: 100%; height: 260px; }
+.velocity-average { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; color: var(--primary-dark); }
+.velocity-data { margin-top: 10px; font-size: .86rem; }
+.velocity-data summary { cursor: pointer; color: var(--ink-soft); }
+.velocity-data table { margin-top: 8px; }

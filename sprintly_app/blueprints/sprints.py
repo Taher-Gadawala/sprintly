@@ -239,7 +239,7 @@ def complete_sprint(sprint_id):
             flash("There is no planning sprint to move the unfinished tasks into. Plan a sprint first, or return them to the backlog.", "error")
             return redirect(request.referrer or url_for("sprints.view_sprint", sprint_id=sprint_id))
     unfinished = db.query(
-        "SELECT id, title FROM tasks WHERE sprint_id=? AND deleted_at IS NULL AND stage != 'completed'", (sprint_id,)
+        "SELECT id, title, stage FROM tasks WHERE sprint_id=? AND deleted_at IS NULL AND stage != 'completed'", (sprint_id,)
     )
 
     # One transaction: either the sprint closes AND its tasks move, or nothing changes.
@@ -253,8 +253,8 @@ def complete_sprint(sprint_id):
                 (target["id"] if target else None, t["id"]),
             )
             conn.execute(
-                "INSERT INTO sprint_carryover (task_id, from_sprint_id, to_sprint_id) VALUES (?, ?, ?)",
-                (t["id"], sprint_id, target["id"] if target else None),
+                "INSERT INTO sprint_carryover (task_id, from_sprint_id, to_sprint_id, stage_at_completion) VALUES (?, ?, ?, ?)",
+                (t["id"], sprint_id, target["id"] if target else None, t["stage"]),       # remember where it got to
             )
 
     db.log_history("sprint", sprint_id, sprint["name"], "completed", user["id"], board["group_id"])
