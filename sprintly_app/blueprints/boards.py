@@ -31,7 +31,9 @@ def my_time_entries(user_id, sprint_id):
 
 
 def group_members(group_id):
-    return db.query("SELECT * FROM users WHERE group_id=? ORDER BY name", (group_id,))
+    """People who can be given work in this group. Deactivated accounts are left out, so they never
+    appear in an assignee or Scrum Master list and a forged id for one is refused."""
+    return db.query("SELECT * FROM users WHERE group_id=? AND status != 'deactivated' ORDER BY name", (group_id,))
 
 
 @bp.route("/groups/<int:group_id>/boards", methods=["POST"])

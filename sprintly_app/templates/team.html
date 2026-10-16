@@ -74,12 +74,27 @@
       <td>{{ u['email'] }}</td>
       <td><span class="badge badge-role-{{ u['role'] }}">{{ u['role'] }}</span></td>
       <td>{{ u['group_name'] or '—' }}</td>
-      <td><span class="badge badge-user-{{ u['status'] }}">{{ u['status']|capitalize }}</span></td>
+      <td><span class="badge badge-user-{{ u['status'] }}">{{ u['status']|capitalize }}</span>{% if u['status'] == 'deactivated' and u['deactivated_at'] %}<div class="hint">since {{ u['deactivated_at'][:10] }}</div>{% endif %}</td>
       <td>
         {% if u['status'] == 'pending' %}
         <form method="POST" action="{{ url_for('team.resend_invite', user_id=u['id']) }}" class="inline-form">
           <button class="btn btn-outline btn-sm" type="submit">Resend invite</button>
         </form>
+        {% endif %}
+        {% if u['id'] in can_change %}
+          {% if u['status'] == 'deactivated' %}
+          <form method="POST" action="{{ url_for('team.reactivate_user', user_id=u['id']) }}" class="inline-form"
+                data-confirm="Reactivate {{ u['name'] }}? They will be able to log in again. Tasks they used to have stay unassigned.">
+            <button class="btn btn-outline btn-sm" type="submit">Reactivate</button>
+          </form>
+          {% else %}
+          {% set n = open_task_counts.get(u['id'], 0) %}
+          {% set sm = scrum_master_counts.get(u['id'], 0) %}
+          <form method="POST" action="{{ url_for('team.deactivate_user', user_id=u['id']) }}" class="inline-form"
+                data-confirm="Deactivate {{ u['name'] }}? They will not be able to log in. {% if n %}{{ n }} open task{{ 's' if n != 1 }} will become unassigned.{% else %}They have no open tasks.{% endif %}{% if sm %} They will no longer be Scrum Master of {{ sm }} sprint{{ 's' if sm != 1 }}.{% endif %} Finished work and history are kept.">
+            <button class="btn btn-outline btn-sm" type="submit" aria-label="Deactivate {{ u['name'] }}">Deactivate</button>
+          </form>
+          {% endif %}
         {% endif %}
       </td>
     </tr>

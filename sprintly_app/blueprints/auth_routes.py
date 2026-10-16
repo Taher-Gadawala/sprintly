@@ -41,6 +41,9 @@ def login():
             session.clear()
             session["user_id"] = user["id"]
             return redirect(url_for("main.index"))
+        if user and good and user["status"] == "deactivated":
+            flash("This account has been deactivated. Ask your manager or an admin to reactivate it.", "error")
+            return render_template("login.html", email=email), 403
         if lockout.record_failure(email):
             flash(f"Too many failed log-in attempts. This email is blocked for {lockout.LOCK_MINUTES} minutes.", "error")
             return render_template("login.html", email=email), 429
