@@ -7,6 +7,7 @@ that gets added here.
 """
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
 
+import accounts
 import database as db
 import invites
 import mailer
@@ -42,7 +43,12 @@ def index():
         else:
             users, groups = [], []
 
-    return render_template("team.html", users=users, groups=groups)
+    return render_template(
+        "team.html", users=users, groups=groups,
+        can_change={u["id"] for u in users if accounts.can_change(user, u)[0]},
+        open_task_counts=accounts.open_task_counts(),
+        scrum_master_counts=accounts.scrum_master_counts(),
+    )
 
 
 def _invite_url(token):
@@ -133,4 +139,63 @@ def resend_invite(user_id):
         flash(f"New invite sent to {target['email']}. The previous link no longer works.", "success")
     else:
         flash("The invite email could not be sent. Check the SMTP settings.", "error")
+    return redirect(url_for("team.index"))
+
+
+def _target_or_refuse(user_id):
+    """(actor, target) when the actor may deactivate/reactivate that person, else a 403/404."""
+    actor = current_user()
+    if actor["role"] == "member":
+        abort(403)
+    target = db.query("SELECT * FROM users WHERE id=?", (user_id,), one=True)
+    if target is None:
+        abort(404)
+    allowed, reason = accounts.can_change(actor, target)
+    if not allowed:
+        if target["id"] == actor["id"]:
+            flash(reason, "error")
+            return actor, None
+        abort(403)
+    return actor, target
+
+
+@bp.route("/<int:user_id>/deactivate", methods=["POST"])
+@login_required
+def deactivate_user(user_id):
+    actor, target = _target_or_refuse(user_id)
+    if target is None:
+        return redirect(url_for("team.index"))
+    if target["status"] == accounts.DEACTIVATED:
+        flash(f"{target['name']} is already deactivated.", "error")
+    elif accounts.last_active_admin(target):
+        flash("This is the only active admin. Make another admin first, so nobody gets locked out.", "error")
+    else:
+        result = accounts.deactivate(target, actor)
+        extra = []
+        if result["tasks"]:
+            extra.append(f"{result['tasks']} open task{'s' if result['tasks'] != 1 else ''} unassigned")
+        if result["sprints"]:
+            extra.append(f"Scrum Master cleared on {result['sprints']} sprint{'s' if result['sprints'] != 1 else ''}")
+        flash(f"{target['name']} was deactivated" + (f" ({', '.join(extra)})." if extra else "."), "success")
+    return redirect(url_for("team.index"))
+
+
+@bp.route("/<int:user_id>/reactivate", methods=["POST"])
+@login_required
+def reactivate_user(user_id):
+    actor, target = _target_or_refuse(user_id)
+    if target is None:
+        return redirect(url_for("team.index"))
+    if target["status"] != accounts.DEACTIVATED:
+        flash(f"{target['name']} is not deactivated.", "error")
+        return redirect(url_for("team.index"))
+    status = accounts.reactivate(target, actor)
+    if status == accounts.PENDING:
+        fresh = db.query("SELECT * FROM users WHERE id=?", (user_id,), one=True)
+        if _send_invite(fresh, invites.create_invite(user_id)):
+            flash(f"{target['name']} was reactivated. They never set a password, so a new invite was sent to {target['email']}.", "success")
+        else:
+            flash(f"{target['name']} was reactivated, but the invite email could not be sent. Use Resend invite.", "error")
+    else:
+        flash(f"{target['name']} was reactivated. They can log in again. Their old tasks stay unassigned.", "success")
     return redirect(url_for("team.index"))

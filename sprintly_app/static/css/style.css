@@ -485,6 +485,7 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .badge-user-active { color: var(--low); background: var(--success-tint); }
 .badge-user-pending { color: #96660E; background: #FBEDD4; }
 .badge-user-inactive { color: var(--ink-soft); background: #EFE8DF; }
+.badge-user-deactivated { color: #8E1426; background: #FBE4E7; }
 
 /* ---------- effort by member ---------- */
 .effort-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
