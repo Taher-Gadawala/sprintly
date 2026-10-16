@@ -1,10 +1,11 @@
 import random
 import string
-from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
+from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
 
 import database as db
 import stats
 import task_types
+import velocity
 from auth import login_required, current_user, can_view_group, can_manage_group, can_run_sprint, get_board_or_404
 
 bp = Blueprint("boards", __name__)
@@ -128,6 +129,14 @@ def view_board(board_id):
                      for r in db.query("SELECT * FROM board_permissions WHERE board_id=?", (board_id,))},
         **ctx,
     )
+
+
+@bp.route("/boards/<int:board_id>/velocity.json")
+@login_required
+def velocity_json(board_id):
+    """Chart data for the board page: planned vs completed hours of the last completed sprints."""
+    board = get_board_or_404(board_id)
+    return jsonify(velocity.board_velocity(board["id"]))
 
 
 def _sprint_participants(sprint_id):
