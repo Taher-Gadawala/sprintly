@@ -20,14 +20,14 @@
     <nav class="sidebar-nav" aria-label="Main">
       {% if current_user['role'] == 'member' %}
         <a href="{{ url_for('main.my_tasks') }}" class="nav-top-link {{ 'active' if request.endpoint == 'main.my_tasks' }}" {{ 'aria-current=page' if request.endpoint == 'main.my_tasks' }}>
-          <span class="nav-icon">&#9673;</span> My tasks
+          <span class="nav-icon" aria-hidden="true">&#9673;</span> My tasks
         </a>
       {% else %}
         <a href="{{ url_for('main.index') }}" class="nav-top-link {{ 'active' if request.endpoint == 'main.index' }}" {{ 'aria-current=page' if request.endpoint == 'main.index' }}>
-          <span class="nav-icon">&#9635;</span> Overview
+          <span class="nav-icon" aria-hidden="true">&#9635;</span> Overview
         </a>
         <a href="{{ url_for('team.index') }}" class="nav-top-link {{ 'active' if request.endpoint == 'team.index' }}" {{ 'aria-current=page' if request.endpoint == 'team.index' }}>
-          <span class="nav-icon">&#128101;</span> Team
+          <span class="nav-icon" aria-hidden="true">&#128101;</span> Team
         </a>
         <div class="sidebar-eyebrow">{{ 'All groups' if current_user['role'] == 'admin' else 'Groups you manage' }}</div>
       {% endif %}

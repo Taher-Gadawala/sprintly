@@ -677,3 +677,6 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .main-area:focus { outline: none; }                         /* the skip link moves focus here; it is not a control */
 .modal-box:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.field-label { display: block; font-size: .82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 5px; }
+.entries-table th.plain-th { background: transparent; text-transform: none; letter-spacing: 0; font-size: .86rem; font-weight: 400; color: var(--ink); }
+.entries-table thead th { font-size: .72rem; }

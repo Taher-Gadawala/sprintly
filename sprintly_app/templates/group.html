@@ -17,8 +17,8 @@
           <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
           <form method="POST" action="{{ url_for('boards.create_board', group_id=group['id']) }}">
             <div class="field">
-              <label>Board name</label>
-              <input type="text" name="name" required placeholder="e.g. Website Relaunch">
+              <label>Board name
+              <input type="text" name="name" required placeholder="e.g. Website Relaunch"></label>
             </div>
             <button class="btn btn-primary btn-block" type="submit">Create board</button>
           </form>
@@ -33,7 +33,7 @@
   {% for b in boards %}
   <div class="tile">
     <a href="{{ url_for('boards.view_board', board_id=b['id']) }}" style="text-decoration:none;color:inherit">
-      <h3>{{ b['name'] }}</h3>
+      <h3 aria-level="2">{{ b['name'] }}</h3>
     </a>
     <span class="tag">{{ b['tag'] }}</span>
     <div style="display:flex;gap:8px;margin-top:6px">

@@ -14,33 +14,33 @@
         <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
         <form method="POST" action="{{ url_for('team.create_user') }}">
           <div class="field">
-            <label>Full name</label>
-            <input type="text" name="name" required>
+            <label>Full name
+            <input type="text" name="name" required></label>
           </div>
           <div class="field">
-            <label>Email</label>
-            <input type="email" name="email" required>
+            <label>Email
+            <input type="email" name="email" required></label>
           </div>
           <p class="hint" style="margin:0 0 12px">We email them a link to choose their own password. You never see or set it.</p>
 
           {% if current_user['role'] == 'admin' %}
           <div class="field">
-            <label>Role</label>
+            <label>Role
             <select name="role" id="team-role-select" onchange="toggleTeamRoleFields()">
               <option value="member">Member (employee)</option>
               <option value="manager">Manager</option>
               <option value="admin">Admin</option>
-            </select>
+            </select></label>
           </div>
           <div class="field" id="team-member-group-field">
-            <label>Group</label>
+            <label>Group
             <select name="group_id">
               {% for g in groups %}<option value="{{ g['id'] }}">{{ g['name'] }}</option>{% endfor %}
-            </select>
+            </select></label>
           </div>
           <div class="field" id="team-manager-groups-field" style="display:none">
-            <label>Groups they manage</label>
-            <fieldset class="checkbox-list">
+            <span class="field-label" id="team-managed-label">Groups they manage</span>
+            <fieldset class="checkbox-list" aria-labelledby="team-managed-label">
               {% for g in groups %}
                 <label><input type="checkbox" name="managed_groups" value="{{ g['id'] }}"> {{ g['name'] }}</label>
               {% endfor %}
@@ -49,10 +49,10 @@
           {% else %}
           <input type="hidden" name="role" value="member">
           <div class="field">
-            <label>Group</label>
+            <label>Group
             <select name="group_id">
               {% for g in groups %}<option value="{{ g['id'] }}">{{ g['name'] }}</option>{% endfor %}
-            </select>
+            </select></label>
           </div>
           {% endif %}
 
