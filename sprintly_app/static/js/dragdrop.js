@@ -114,10 +114,16 @@
       if (res.ok) {
         card.classList.add('drop-saved');
         toast('Moved to ' + NAMES[to] + '.', 'success');
-        setTimeout(function () {                                         // reload so buttons, counts and charts are exact,
-          if (window.sprintlyKeepScroll) window.sprintlyKeepScroll();    // and come back at the same place (FS2101-381)
-          window.location.reload();
-        }, 700);
+        // Bring the buttons, counts and percentages up to date (FS2101-381). On the board this swaps in
+        // the fresh columns with no reload; on pages with charts it reloads and keeps the scroll position.
+        if (window.sprintlyRefreshBoard) {
+          window.sprintlyRefreshBoard().catch(function () { setTimeout(window.sprintlyReloadKeepingScroll, 700); });
+        } else {
+          setTimeout(function () {
+            if (window.sprintlyKeepScroll) window.sprintlyKeepScroll();
+            window.location.reload();
+          }, 700);
+        }
       } else {
         putBack(card, o);
         toast(res.data.error || (res.status === 403 ? 'You are not allowed to move this task.' : 'That move did not work. The card was put back.'), 'error');
