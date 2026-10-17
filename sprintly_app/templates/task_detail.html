@@ -16,14 +16,14 @@
 
 <div class="detail-layout">
   <section class="card detail-main">
-    <h3>Description</h3>
+    <h3 aria-level="2">Description</h3>
     {% if task['description'] %}<p style="white-space:pre-wrap">{{ task['description'] }}</p>
     {% else %}{{ empty_state('No description yet', 'Use Edit on the board to add one.') }}{% endif %}
 
-    <h3 style="margin-top:24px">Time entries</h3>
+    <h3 aria-level="2" style="margin-top:24px">Time entries</h3>
     {% include "_time_entries.html" %}
 
-    <h3 style="margin-top:24px">History</h3>
+    <h3 aria-level="2" style="margin-top:24px">History</h3>
     {% if history %}
     <ul class="history-list">
       {% for h in history %}

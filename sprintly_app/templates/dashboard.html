@@ -14,8 +14,8 @@
         <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
         <form method="POST" action="{{ url_for('groups.create_group') }}">
           <div class="field">
-            <label>Group name</label>
-            <input type="text" name="name" required placeholder="e.g. Product Design">
+            <label>Group name
+            <input type="text" name="name" required placeholder="e.g. Product Design"></label>
           </div>
           <button class="btn btn-primary btn-block" type="submit">Create group</button>
         </form>

@@ -25,6 +25,20 @@ def parse_hours(raw):
     return round(hours, 2)
 
 
+def parse_estimate(raw):
+    """A task's expected hours: a finite number from 0 up to (not including) 1000. Blank means 0."""
+    text = (raw or "").strip() if isinstance(raw, str) or raw is None else str(raw)
+    if text == "":
+        return 0.0
+    try:
+        hours = float(text)
+    except ValueError:
+        raise ValueError("Expected hours must be a number between 0 and 1000.")
+    if not math.isfinite(hours) or not 0 <= hours < 1000:
+        raise ValueError("Expected hours must be a number between 0 and 1000.")
+    return hours
+
+
 def parse_date(raw):
     """'2026-10-05' -> date. Raises ValueError for blanks/garbage."""
     try:

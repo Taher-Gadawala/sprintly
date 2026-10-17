@@ -43,12 +43,12 @@
 <div class="chart-card-large">
   <div class="chart-card-head">
     <div>
-      <h3>Burndown &amp; forecast</h3>
+      <h3 aria-level="2">Burndown &amp; forecast</h3>
       <p class="hint" style="margin:0">Remaining work vs. the ideal pace, with a forecast of where the sprint is headed.</p>
     </div>
   </div>
   <p id="forecastStatus" class="forecast-status" role="status" aria-live="polite"></p>
-  <div class="chart-canvas-wrap-lg"><canvas id="burndownChart"></canvas></div>
+  <div class="chart-canvas-wrap-lg"><canvas id="burndownChart" role="img" aria-label="Burndown chart: hours remaining each day against the ideal pace and the forecast. The forecast sentence above it says whether the sprint is on track."></canvas></div>
   <div class="legend">
     <span><span class="sw" style="background:#B9AFA5"></span> Ideal</span>
     <span><span class="sw" style="background:#EF5A0C"></span> Actual</span>
@@ -59,12 +59,12 @@
 
 <div class="secondary-charts">
   <div class="chart-card">
-    <h4>Accumulated effort</h4>
-    <div class="chart-canvas-wrap-sm"><canvas id="effortChart"></canvas></div>
+    <h4 aria-level="2">Accumulated effort</h4>
+    <div class="chart-canvas-wrap-sm"><canvas id="effortChart" role="img" aria-label="Accumulated effort chart: total hours logged so far in this sprint."></canvas></div>
     <p class="chart-note">Cumulative hours logged across the team, day by day.</p>
   </div>
   <div class="chart-card">
-    <h4>Team on this sprint</h4>
+    <h4 aria-level="2">Team on this sprint</h4>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       {% for m in members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
     </div>
@@ -76,7 +76,7 @@
 
 <div class="kanban">
   <div class="kanban-col todo" data-drop-stage="todo">
-    <h3><span class="dot"></span> To Do ({{ todo|length }})</h3>
+    <h3 aria-level="2"><span class="dot"></span> To Do ({{ todo|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in todo %}
       {% include "_sprint_task_card.html" %}
@@ -85,7 +85,7 @@
     {% endfor %}
   </div>
   <div class="kanban-col in_progress" data-drop-stage="in_progress">
-    <h3><span class="dot"></span> In progress ({{ in_progress|length }})</h3>
+    <h3 aria-level="2"><span class="dot"></span> In progress ({{ in_progress|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in in_progress %}
       {% include "_sprint_task_card.html" %}
@@ -94,7 +94,7 @@
     {% endfor %}
   </div>
   <div class="kanban-col in_review" data-drop-stage="in_review">
-    <h3><span class="dot"></span> In review ({{ in_review|length }})</h3>
+    <h3 aria-level="2"><span class="dot"></span> In review ({{ in_review|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in in_review %}
       {% include "_sprint_task_card.html" %}
@@ -103,7 +103,7 @@
     {% endfor %}
   </div>
   <div class="kanban-col completed" data-drop-stage="completed">
-    <h3><span class="dot"></span> Completed ({{ completed|length }})</h3>
+    <h3 aria-level="2"><span class="dot"></span> Completed ({{ completed|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%"></div></div>
     {% for t in completed %}
       {% include "_sprint_task_card.html" %}

@@ -27,7 +27,11 @@ def create_task(board_id):
         return redirect(url_for("boards.view_board", board_id=board_id))
     description = request.form.get("description", "").strip()
     priority = request.form.get("priority", "medium")
-    expected_hours = float(request.form.get("expected_hours") or 0)
+    try:
+        expected_hours = validators.parse_estimate(request.form.get("expected_hours"))
+    except ValueError as err:
+        flash(str(err), "error")
+        return redirect(url_for("boards.view_board", board_id=board_id))
     expected_delivery_date = request.form.get("expected_delivery_date") or None
     if expected_delivery_date:
         try:
@@ -113,11 +117,9 @@ def edit_task(task_id):
     expected_hours = task["expected_hours"]
     if form.get("expected_hours", "") != "":
         try:
-            expected_hours = float(form["expected_hours"])
-        except ValueError:
-            expected_hours = -1
-        if not 0 <= expected_hours < 1000:
-            flash("Expected hours must be a number between 0 and 1000.", "error")
+            expected_hours = validators.parse_estimate(form["expected_hours"])
+        except ValueError as err:
+            flash(str(err), "error")
             return redirect(back)
 
     expected_delivery_date = form.get("expected_delivery_date") or task["expected_delivery_date"]

@@ -17,8 +17,8 @@
           <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
           <form method="POST" action="{{ url_for('boards.edit_board', board_id=board['id']) }}">
             <div class="field">
-              <label>Board name</label>
-              <input type="text" name="name" value="{{ board['name'] }}" required>
+              <label>Board name
+              <input type="text" name="name" value="{{ board['name'] }}" required></label>
             </div>
             <button class="btn btn-primary btn-block btn-sm" type="submit">Save</button>
           </form>
@@ -53,7 +53,7 @@
   <!-- Column: Product backlog -->
   <div class="board-column">
     <div class="board-column-head">
-      <h3>Product backlog</h3>
+      <h3 aria-level="2">Product backlog</h3>
       <span class="col-count">{{ backlog|length }}</span>
     </div>
     <div class="board-column-actions">
@@ -69,37 +69,37 @@
             <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
             <form method="POST" action="{{ url_for('tasks.create_task', board_id=board['id']) }}">
               <div class="field">
-                <label>Title</label>
-                <input type="text" name="title" required>
+                <label>Title
+                <input type="text" name="title" required></label>
               </div>
               <div class="field">
-                <label>Description</label>
-                <textarea name="description" rows="2"></textarea>
+                <label>Description
+                <textarea name="description" rows="2"></textarea></label>
               </div>
               {{ type_select('task') }}
               <div class="field">
-                <label>Priority</label>
+                <label>Priority
                 <select name="priority">
                   <option value="low">Low</option>
                   <option value="medium" selected>Medium</option>
                   <option value="high">High</option>
                   <option value="urgent">Urgent</option>
-                </select>
+                </select></label>
               </div>
               <div class="field">
-                <label>Expected hours</label>
-                <input type="number" name="expected_hours" min="0" step="0.5" value="0">
+                <label>Expected hours
+                <input type="number" name="expected_hours" min="0" step="0.5" value="0"></label>
               </div>
               <div class="field">
-                <label>Expected delivery date</label>
-                <input type="date" name="expected_delivery_date" min="{{ today }}">
+                <label>Expected delivery date
+                <input type="date" name="expected_delivery_date" min="{{ today }}"></label>
               </div>
               <div class="field">
-                <label>Assignee</label>
+                <label>Assignee
                 <select name="assignee_id">
                   <option value="">Unassigned</option>
                   {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
-                </select>
+                </select></label>
               </div>
               <button class="btn btn-primary btn-block" type="submit">Add to backlog</button>
             </form>
@@ -122,7 +122,7 @@
   {% if planning_sprint %}
   <div class="board-column planning-column">
     <div class="board-column-head">
-      <h3>{{ planning_sprint['name'] }} <span class="badge badge-status-planning">Planning</span></h3>
+      <h3 aria-level="2">{{ planning_sprint['name'] }} <span class="badge badge-status-planning">Planning</span></h3>
       <span class="col-count">{{ planning_tasks|length }}</span>
     </div>
     <div class="board-column-actions">
@@ -139,25 +139,25 @@
             <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
             <form method="POST" action="{{ url_for('sprints.edit_sprint', sprint_id=planning_sprint['id']) }}">
               <div class="field">
-                <label>Sprint name</label>
-                <input type="text" name="name" value="{{ planning_sprint['name'] }}" required>
+                <label>Sprint name
+                <input type="text" name="name" value="{{ planning_sprint['name'] }}" required></label>
               </div>
               <div class="field">
-                <label>Scrum master</label>
+                <label>Scrum master
                 <select name="scrum_master_id">
                   <option value="">None yet</option>
                   {% for m in members %}
                     <option value="{{ m['id'] }}" {{ 'selected' if planning_sprint['scrum_master_id']==m['id'] }}>{{ m['name'] }}</option>
                   {% endfor %}
-                </select>
+                </select></label>
               </div>
               <div class="field">
-                <label>Target end date</label>
-                <input type="date" name="end_date" value="{{ planning_sprint['end_date'] or '' }}" min="{{ today }}">
+                <label>Target end date
+                <input type="date" name="end_date" value="{{ planning_sprint['end_date'] or '' }}" min="{{ today }}"></label>
               </div>
               <div class="field">
-                <label>Product owner / client email</label>
-                <input type="email" name="product_owner_email" value="{{ planning_sprint['product_owner_email'] or '' }}" placeholder="owner@client.com">
+                <label>Product owner / client email
+                <input type="email" name="product_owner_email" value="{{ planning_sprint['product_owner_email'] or '' }}" placeholder="owner@client.com"></label>
               </div>
               <button class="btn btn-primary btn-block btn-sm" type="submit">Save changes</button>
             </form>
@@ -195,23 +195,23 @@
           <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
           <form method="POST" action="{{ url_for('sprints.create_sprint', board_id=board['id']) }}">
             <div class="field">
-              <label>Sprint name</label>
-              <input type="text" name="name" required placeholder="e.g. Sprint 1">
+              <label>Sprint name
+              <input type="text" name="name" required placeholder="e.g. Sprint 1"></label>
             </div>
             <div class="field">
-              <label>Scrum master</label>
+              <label>Scrum master
               <select name="scrum_master_id">
                 <option value="">None yet</option>
                 {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
-              </select>
+              </select></label>
             </div>
             <div class="field">
-              <label>Target end date</label>
-              <input type="date" name="end_date" min="{{ today }}">
+              <label>Target end date
+              <input type="date" name="end_date" min="{{ today }}"></label>
             </div>
             <div class="field">
-              <label>Product owner / client email (invite)</label>
-              <input type="email" name="product_owner_email" placeholder="owner@client.com">
+              <label>Product owner / client email (invite)
+              <input type="email" name="product_owner_email" placeholder="owner@client.com"></label>
             </div>
             <p class="hint">Team members join the sprint automatically when a task is assigned to them.</p>
             <button class="btn btn-primary btn-block" type="submit">Create sprint</button>
@@ -231,7 +231,7 @@
   {% set scrum_master = active_scrum_master %}
   <div class="board-column">
     <div class="board-column-head">
-      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-todo);display:inline-block"></span> To Do</h3>
+      <h3 aria-level="2"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-todo);display:inline-block"></span> To Do</h3>
       <span class="col-count">{{ todo|length }}</span>
     </div>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%;background:var(--stage-todo)"></div></div>
@@ -246,7 +246,7 @@
 
   <div class="board-column">
     <div class="board-column-head">
-      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-progress);display:inline-block"></span> In progress</h3>
+      <h3 aria-level="2"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-progress);display:inline-block"></span> In progress</h3>
       <span class="col-count">{{ in_progress|length }}</span>
     </div>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>
@@ -261,7 +261,7 @@
 
   <div class="board-column">
     <div class="board-column-head">
-      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-review);display:inline-block"></span> In review</h3>
+      <h3 aria-level="2"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-review);display:inline-block"></span> In review</h3>
       <span class="col-count">{{ in_review|length }}</span>
     </div>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%;background:var(--stage-review)"></div></div>
@@ -276,7 +276,7 @@
 
   <div class="board-column">
     <div class="board-column-head">
-      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-done);display:inline-block"></span> Completed</h3>
+      <h3 aria-level="2"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-done);display:inline-block"></span> Completed</h3>
       <span class="col-count">{{ completed|length }}</span>
     </div>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%;background:var(--stage-done)"></div></div>
@@ -314,7 +314,7 @@
 <div class="chart-card-large velocity-card" id="velocityCard" data-url="{{ url_for('boards.velocity_json', board_id=board['id']) }}">
   <div class="chart-card-head">
     <div>
-      <h3>Velocity</h3>
+      <h3 aria-level="2">Velocity</h3>
       <span class="hint">Hours planned and hours finished in the last 6 completed sprints</span>
     </div>
     <strong class="velocity-average" id="velocityAverage"></strong>

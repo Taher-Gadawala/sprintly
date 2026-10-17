@@ -20,7 +20,7 @@
 </div>
 
 <section class="card" style="margin-bottom:18px">
-  <h3>Tasks by stage</h3>
+  <h3 aria-level="2">Tasks by stage</h3>
   <table class="entries-table">
     <tr><th>Stage</th><th>Tasks</th><th>Estimated hours</th><th>Share</th></tr>
     {% for g in r['by_stage'] %}
@@ -31,7 +31,7 @@
 </section>
 
 <section class="card" style="margin-bottom:18px">
-  <h3>Tasks by type</h3>
+  <h3 aria-level="2">Tasks by type</h3>
   <table class="entries-table">
     <tr><th>Type</th><th>Tasks</th><th>Completed</th></tr>
     {% for row in r['by_type'] %}
@@ -41,7 +41,7 @@
 </section>
 
 <section class="card" style="margin-bottom:18px">
-  <h3>Completed ({{ r['completed']|length }}) &middot; {{ r['completed_hours'] }}h estimated</h3>
+  <h3 aria-level="2">Completed ({{ r['completed']|length }}) &middot; {{ r['completed_hours'] }}h estimated</h3>
   {% if r['completed'] %}
   <table class="entries-table">
     <tr><th>Task</th><th>Assignee</th><th>Estimate</th></tr>
@@ -53,7 +53,7 @@
 </section>
 
 <section class="card" style="margin-bottom:18px">
-  <h3>Not finished ({{ r['carried']|length + r['still_open']|length }})</h3>
+  <h3 aria-level="2">Not finished ({{ r['carried']|length + r['still_open']|length }})</h3>
   {% if r['carried'] or r['still_open'] %}
   <table class="entries-table">
     <tr><th>Task</th><th>Assignee</th><th>Estimate</th><th>Stage</th><th>Went to</th></tr>
@@ -69,7 +69,7 @@
 </section>
 
 <section class="card">
-  <h3>Hours by team member</h3>
+  <h3 aria-level="2">Hours by team member</h3>
   {% for m in r['by_member'] %}
   <div class="effort-row">
     <span class="effort-name">{{ m['name'] }}</span>

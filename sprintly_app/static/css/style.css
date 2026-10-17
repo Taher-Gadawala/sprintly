@@ -5,7 +5,9 @@
   --ink-soft: #6B625B;
   --border: #E7DFD6;
   --primary: #EF5A0C;
-  --primary-dark: #C6470A;
+  --primary-dark: #B03F08;          /* text and button colour: 4.5:1 or better on white, tints and the page background */
+  --primary-darker: #8F3306;
+  --success-text: #17613B;
   --primary-tint: #FDEBDF;
   --nav-bg: #211D19;
 
@@ -99,7 +101,7 @@ body.has-sidebar { display: flex; min-height: 100vh; }
   margin-bottom: 6px;
 }
 .nav-top-link:hover { background: rgba(255,255,255,.06); text-decoration: none; }
-.nav-top-link.active { background: var(--primary); color: #fff; }
+.nav-top-link.active { background: var(--primary-dark); color: #fff; }
 .nav-icon { font-size: .8rem; opacity: .85; }
 .sidebar-eyebrow {
   font-size: .68rem; text-transform: uppercase; letter-spacing: .07em;
@@ -120,13 +122,13 @@ body.has-sidebar { display: flex; min-height: 100vh; }
 }
 .nav-board:hover { background: rgba(255,255,255,.05); text-decoration: none; color: #fff; }
 .nav-board.active { background: rgba(239,90,12,0.18); color: #fff; }
-.nav-board-tag { font-family: 'Space Grotesk', monospace; font-size: .66rem; color: #8F8477; }
-.nav-empty { display: block; padding: 4px 10px 4px 20px; font-size: .76rem; color: #7A7064; font-style: italic; }
+.nav-board-tag { font-family: 'Space Grotesk', monospace; font-size: .66rem; color: #C9BEB1; }
+.nav-empty { display: block; padding: 4px 10px 4px 20px; font-size: .76rem; color: #A79C8F; font-style: italic; }
 .sidebar-footer { border-top: 1px solid rgba(255,255,255,.08); padding: 14px 16px; }
 .user-chip { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
 .avatar {
   width: 30px; height: 30px; border-radius: 50%;
-  background: var(--primary); color: #fff;
+  background: var(--primary-dark); color: #fff;
   display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: .82rem; flex-shrink: 0;
 }
@@ -156,12 +158,12 @@ body.has-sidebar { display: flex; min-height: 100vh; }
   font-family: inherit;
   transition: background .12s ease, border-color .12s ease;
 }
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-dark); text-decoration: none; }
+.btn-primary { background: var(--primary-dark); color: #fff; }
+.btn-primary:hover { background: var(--primary-darker); text-decoration: none; }
 .btn-outline { background: transparent; border-color: var(--border); color: var(--ink); }
 .btn-outline:hover { border-color: var(--primary); color: var(--primary-dark); text-decoration: none; }
 .btn-danger { background: transparent; color: var(--danger); border-color: var(--danger-tint); }
-.btn-danger:hover { background: var(--danger-tint); text-decoration: none; }
+.btn-danger:hover { background: var(--danger-tint); color: #B81E32; text-decoration: none; }
 .btn-sm { padding: 5px 10px; font-size: .78rem; }
 .btn-block { width: 100%; justify-content: center; }
 
@@ -178,7 +180,6 @@ input, select, textarea {
   color: var(--ink);
 }
 input:focus, select:focus, textarea:focus {
-  outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--primary-tint);
 }
@@ -212,7 +213,7 @@ fieldset { border: none; padding: 0; margin: 0; }
 .flash { padding: 10px 14px; border-radius: 8px; font-size: .88rem; margin-bottom: 10px; }
 .flash-error { background: var(--danger-tint); color: var(--danger); }
 .flash-success { background: var(--success-tint); color: #1E7A4B; }
-.flash-warning { background: #FBEDD4; color: #96660E; }
+.flash-warning { background: #FBEDD4; color: #7A520A; }
 
 /* ---------- page header ---------- */
 .page-header { display: flex; align-items: center; justify-content: space-between; margin: 28px 0 20px; gap: 16px; flex-wrap: wrap; }
@@ -301,19 +302,19 @@ details.disclosure[open] > .modal-backdrop {
 
 .badge { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 3px 9px; border-radius: 100px; }
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.badge-urgent { color: var(--urgent); background: #FCE7EA; }
-.badge-high { color: var(--high); background: var(--primary-tint); }
-.badge-medium { color: #96660E; background: #FBEDD4; }
-.badge-low { color: var(--low); background: var(--success-tint); }
-.badge-progress, .badge-in_progress { color: #96660E; background: #FBEDD4; }
+.badge-urgent { color: #B81E32; background: #FCE7EA; }
+.badge-high { color: var(--primary-dark); background: var(--primary-tint); }
+.badge-medium { color: #7A520A; background: #FBEDD4; }
+.badge-low { color: var(--success-text); background: var(--success-tint); }
+.badge-progress, .badge-in_progress { color: #7A520A; background: #FBEDD4; }
 .badge-todo { color: var(--ink-soft); background: #EFE8DF; }
-.badge-completed { color: var(--low); background: var(--success-tint); }
+.badge-completed { color: var(--success-text); background: var(--success-tint); }
 .badge-role-admin { color: #fff; background: var(--nav-bg); }
-.badge-role-manager { color: #fff; background: var(--primary); }
+.badge-role-manager { color: #fff; background: var(--primary-dark); }
 .badge-role-member { color: var(--ink-soft); background: #EFE8DF; }
-.badge-status-planning { color: #96660E; background: #FBEDD4; }
-.badge-status-active { color: #fff; background: var(--primary); }
-.badge-status-completed { color: var(--low); background: var(--success-tint); }
+.badge-status-planning { color: #7A520A; background: #FBEDD4; }
+.badge-status-active { color: #fff; background: var(--primary-dark); }
+.badge-status-completed { color: var(--success-text); background: var(--success-tint); }
 
 /* ---------- grids ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
@@ -482,8 +483,8 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .badge-overdue { color: #fff; background: var(--danger); margin: 2px 0 0; }
 
 /* ---------- user account status (team page) ---------- */
-.badge-user-active { color: var(--low); background: var(--success-tint); }
-.badge-user-pending { color: #96660E; background: #FBEDD4; }
+.badge-user-active { color: var(--success-text); background: var(--success-tint); }
+.badge-user-pending { color: #7A520A; background: #FBEDD4; }
 .badge-user-inactive { color: var(--ink-soft); background: #EFE8DF; }
 .badge-user-deactivated { color: #8E1426; background: #FBE4E7; }
 
@@ -577,7 +578,7 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 @media (max-width: 560px) { .kanban { grid-template-columns: 1fr; } }
 
 /* time-entry controls look like small text links, so they are not mistaken for the task's own Edit button */
-.entry-link { display: inline-block; background: none; border: 0; padding: 2px 4px; font: inherit; font-size: .78rem; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.entry-link { display: inline-block; background: none; border: 0; padding: 2px 4px; font: inherit; font-size: .78rem; color: var(--primary-dark); text-decoration: underline; cursor: pointer; }
 .entry-link:hover, .entry-link:focus-visible { text-decoration: none; }
 .entry-link-danger { color: var(--danger); }
 
@@ -667,3 +668,15 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 /* ---------- profile: notification switch ---------- */
 .check-row { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; line-height: 1.4; cursor: pointer; }
 .check-row input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+
+/* ---------- keyboard focus and skip link (FS2101-329) ---------- */
+:focus-visible { outline: 3px solid #1B4F9C; outline-offset: 2px; }
+.sidebar :focus-visible, .login-brand :focus-visible { outline-color: #fff; }
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 3000; background: #fff; color: var(--ink); padding: 10px 16px; border-radius: 8px; font-weight: 700; box-shadow: var(--shadow); }
+.skip-link:focus { top: 12px; text-decoration: none; }
+.main-area:focus { outline: none; }                         /* the skip link moves focus here; it is not a control */
+.modal-box:focus { outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.field-label { display: block; font-size: .82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 5px; }
+.entries-table th.plain-th { background: transparent; text-transform: none; letter-spacing: 0; font-size: .86rem; font-weight: 400; color: var(--ink); }
+.entries-table thead th { font-size: .72rem; }

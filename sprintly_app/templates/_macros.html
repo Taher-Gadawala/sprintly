@@ -6,12 +6,12 @@
 {# Task type (FS2101-378). The select carries a tooltip that explains all four types. #}
 {% macro type_select(selected='task') %}
 <div class="field">
-  <label>Type <span class="type-help" title="{% for value, label, help in task_types %}{{ label }}: {{ help }}{{ '\n' if not loop.last }}{% endfor %}" aria-hidden="true">?</span></label>
+  <label>Type <span class="type-help" title="{% for value, label, help in task_types %}{{ label }}: {{ help }}{{ '\n' if not loop.last }}{% endfor %}" aria-hidden="true">?</span>
   <select name="type" aria-label="Task type" title="{% for value, label, help in task_types %}{{ label }}: {{ help }}{{ '\n' if not loop.last }}{% endfor %}">
     {% for value, label, help in task_types %}
     <option value="{{ value }}" title="{{ help }}" {{ 'selected' if (selected or 'task') == value }}>{{ label }}</option>
     {% endfor %}
-  </select>
+  </select></label>
 </div>
 {% endmacro %}
 

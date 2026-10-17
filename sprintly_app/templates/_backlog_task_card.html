@@ -5,7 +5,7 @@
   <div class="task-top">
     <div>
       {% if t['tag'] %}<span class="card-id">{{ t['tag'] }}-{{ t['id'] }}</span>{% endif %}
-      <h4><a href="{{ url_for('task_views.view_task', task_id=t['id']) }}">{{ t['title'] }}</a></h4>
+      <h4 aria-level="3"><a href="{{ url_for('task_views.view_task', task_id=t['id']) }}">{{ t['title'] }}</a></h4>
       {% if t['assignee_name'] %}<div class="hint">{{ t['assignee_name'] }}</div>{% endif %}
     </div>
     <span class="badge badge-{{ t['priority'] }}">{{ t['priority'] }}</span>
@@ -36,26 +36,26 @@
         <div class="modal-box card" style="max-width:280px">
           <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
           <form method="POST" action="{{ url_for('tasks.edit_task', task_id=t['id']) }}">
-            <div class="field"><label>Title</label><input type="text" name="title" value="{{ t['title'] }}"></div>
-            <div class="field"><label>Description</label><textarea name="description" rows="3">{{ t['description'] or '' }}</textarea></div>
+            <div class="field"><label>Title<input type="text" name="title" value="{{ t['title'] }}"></label></div>
+            <div class="field"><label>Description<textarea name="description" rows="3">{{ t['description'] or '' }}</textarea></label></div>
             {{ type_select(t['type']) }}
             <div class="field">
-              <label>Priority</label>
+              <label>Priority
               <select name="priority">
                 {% for p in ['low','medium','high','urgent'] %}
                   <option value="{{ p }}" {{ 'selected' if t['priority']==p }}>{{ p|capitalize }}</option>
                 {% endfor %}
-              </select>
+              </select></label>
             </div>
             <div class="field">
-              <label>Assignee</label>
+              <label>Assignee
               <select name="assignee_id">
                 <option value="">Unassigned</option>
                 {% for m in members %}<option value="{{ m['id'] }}" {{ 'selected' if t['assignee_id']==m['id'] }}>{{ m['name'] }}</option>{% endfor %}
-              </select>
+              </select></label>
             </div>
-            <div class="field"><label>Expected hours</label><input type="number" step="0.5" name="expected_hours" value="{{ t['expected_hours'] }}"></div>
-            <div class="field"><label>Expected delivery</label><input type="date" name="expected_delivery_date" value="{{ t['expected_delivery_date'] or '' }}" min="{{ today }}"></div>
+            <div class="field"><label>Expected hours<input type="number" step="0.5" name="expected_hours" value="{{ t['expected_hours'] }}"></label></div>
+            <div class="field"><label>Expected delivery<input type="date" name="expected_delivery_date" value="{{ t['expected_delivery_date'] or '' }}" min="{{ today }}"></label></div>
             <button class="btn btn-primary btn-block btn-sm" type="submit">Save changes</button>
           </form>
           <form method="POST" action="{{ url_for('tasks.delete_task', task_id=t['id']) }}" style="margin-top:6px"
