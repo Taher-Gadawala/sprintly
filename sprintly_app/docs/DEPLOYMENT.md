@@ -14,7 +14,7 @@ The same app also runs anywhere with `gunicorn wsgi:app` (see the Procfile).
 
 ## First deployment (about 30 minutes)
 1. Create a PythonAnywhere account and open a **Bash console**.
-2. Clone the repo: `git clone <your GitLab URL> sprintly` then `cd sprintly && git checkout main` (before the final merge use `dev`).
+2. Put the code on the server. The free plan cannot reach the Monash GitLab (`git clone` fails with "403 from proxy"), so upload a zip instead. On your own computer, in the repository folder: `git archive --format=zip -o ../sprintly.zip HEAD sprintly_app`. On the PythonAnywhere **Files** tab make the folder `sprintly`, upload the zip into it, then in the Bash console: `cd ~/sprintly && unzip -o sprintly.zip && rm sprintly.zip`. After the first deployment, GitLab CD sends every update for you (see "Updating the live site").
 3. Make a virtualenv and install: `mkvirtualenv sprintly --python=python3.12` then `pip install -r sprintly_app/requirements-prod.txt`.
 4. Make the data folder: `mkdir -p ~/sprintly-data`.
 5. **Web** tab, then **Add a new web app**, then **Manual configuration**, same Python version. Set **Virtualenv** to `sprintly`.
@@ -42,12 +42,28 @@ The same app also runs anywhere with `gunicorn wsgi:app` (see the Procfile).
    If it prints `(220, ...)` email can work: add the `SMTP_*` lines to the WSGI file. If it hangs or says "unreachable", the free account blocks it: invites and password resets will report "could not be sent". Tell the team; do not retry for hours.
 9. Run the smoke test (docs/SMOKE_TEST.md) on the live address.
 
-## Updating the live site
-```
-cd ~/sprintly && git pull origin main      # or dev before the final merge
-pip install -r sprintly_app/requirements-prod.txt
-```
-Then **Reload** on the Web tab. New database upgrades run by themselves on start.
+## Updating the live site (automatic, GitLab CD)
+Every push to `main` (the end-of-sprint merge) runs the tests, then the `deploy` job in `.gitlab-ci.yml`. The job runs `deploy/pythonanywhere.sh`, which:
+1. backs up the live database next to it on PythonAnywhere (`~/sprintly-data/backup-<date>-<commit>.db`),
+2. uploads the app files that changed since the last deployment, through the PythonAnywhere API,
+3. reloads the web app (new database upgrades run by themselves on start),
+4. checks `/healthz`, and fails the pipeline if the live site does not answer `ok`.
+
+One-time set-up, in GitLab **Settings > CI/CD > Variables** (tick **Mask variable** for the token):
+
+| Variable | Value |
+|---|---|
+| `PA_USERNAME` | your PythonAnywhere username |
+| `PA_API_TOKEN` | PythonAnywhere **Account** page, **API token** tab (create one). Never commit it |
+| `PA_DOMAIN` | `YOURUSERNAME.pythonanywhere.com` |
+| `PA_HOST` | only for an EU account: `eu.pythonanywhere.com` |
+| `PA_DB_PATH` | only if your `SPRINTLY_DB` is not `/home/YOURUSERNAME/sprintly-data/scrumboard.db` |
+
+Without `PA_API_TOKEN` the deploy job does not run, so forks and merge requests are never deployed. The pipeline page then links to the live site under **Deployments > Environments**. To send every file again (for example after a manual change on the server), run the pipeline on `main` with the variable `DEPLOY_ALL` set to `1`.
+
+If a requirements file changed, the job log says so: run `pip install -r sprintly_app/requirements-prod.txt` in a Bash console and press **Reload**.
+
+**Manual fallback** (if GitLab or the API is down): upload a new zip as in step 2, unzip it over the old files, press **Reload** on the Web tab and run the smoke test.
 
 ## Demo data (optional, demo site only)
 `cd ~/sprintly/sprintly_app && SPRINTLY_DB=~/sprintly-data/scrumboard.db python seed.py --demo`
