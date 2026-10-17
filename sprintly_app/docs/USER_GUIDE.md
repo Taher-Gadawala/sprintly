@@ -16,6 +16,8 @@ The **Scrum Master** of a sprint is one person you choose when you plan it. They
 
 ## 2. Logging in
 
+![The Sprintly login page](img/login.png)
+
 1. Open the Sprintly address your admin gave you.
 2. Enter your email and password and press **Log in**.
 3. Your first time: open the email invite and choose a password (the link works once and lasts 48 hours).
@@ -34,6 +36,8 @@ The **Scrum Master** of a sprint is one person you choose when you plan it. They
 * Press **Tab** once on any page to get **Skip to main content**. Everything can be done with the keyboard.
 
 ## 4. The board
+
+![A board with the backlog and the sprint columns](img/board.png)
 
 Open a board from the left bar. Left to right you see:
 
@@ -102,6 +106,8 @@ Unfinished tasks go back to To Do. Sprintly remembers which stage each one reach
 
 ## 7. Charts and reports
 
+![The sprint page with the burndown chart and the forecast](img/sprint.png)
+
 **Burndown & forecast** (on the sprint page, press **View burndown & forecast →** on the board):
 * grey dashed line = the ideal pace, orange = hours still to do, blue dashed = the forecast.
 * The sentence above the chart tells you in words: **On track**, **At risk**, **Too early to predict**, or **All planned work is complete**. The forecast needs at least 3 days of data before it predicts anything.
@@ -128,6 +134,9 @@ At the bottom of the board, **Velocity** compares hours **planned** against hour
 
 ### The team
 Open **Team**.
+
+![The Team page](img/team.png)
+
 * **+ Add teammate**: enter name, email (and group). They get an invite email. You never see or set their password.
 * **Resend invite** if the 48 hours ran out. The older link stops working.
 * **Deactivate** when someone leaves. The confirm box tells you how many of their open tasks will be unassigned. They are logged out on their next click, cannot log in, and disappear from assignee lists. Their finished work, hours and history stay. **Reactivate** gives access back (their old tasks stay unassigned).

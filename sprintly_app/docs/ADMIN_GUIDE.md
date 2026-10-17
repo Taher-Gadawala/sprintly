@@ -83,12 +83,11 @@ Sprintly sends: invites, password-reset links, and the notifications described i
 * **Keep backups out of git** (`*.db` is already ignored).
 
 ## 7. Updating the live site
-1. Back up the database (section 6).
-2. In the console: `cd ~/sprintly && git pull` (on the branch the site runs: `main` after the final merge).
-3. If `requirements-prod.txt` changed: `pip install -r sprintly_app/requirements-prod.txt`.
-4. Press **Reload** (PythonAnywhere) or restart the process. Migrations run on start.
-5. Walk through `SMOKE_TEST.md`.
-6. If something is wrong: `git checkout <previous tag>`, restore the backup if the database shape changed, Reload.
+Updates are deployed by GitLab CD when `main` changes: the `deploy` job backs up the database, uploads the changed files, reloads the app and checks `/healthz` (details and the one-time set-up are in `DEPLOYMENT.md`). After each deployment:
+1. Check the `deploy` job is green on the pipeline page.
+2. If the job log says a requirements file changed: `pip install -r sprintly_app/requirements-prod.txt` in a Bash console, then **Reload**.
+3. Walk through `SMOKE_TEST.md`.
+4. If something is wrong: restore the backup the job made (section 6) if the database shape changed, then put the previous release back by hand: `git archive --format=zip -o ../sprintly.zip <previous tag> sprintly_app`, upload and unzip it as in `DEPLOYMENT.md` step 2, and Reload.
 
 ## 8. Looking after it
 * **Health check:** `GET /healthz` answers `ok` with status 200 when the app and database are fine. Point an uptime monitor at it.

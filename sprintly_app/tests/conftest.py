@@ -28,6 +28,30 @@ PASSWORD = "password123"
 _HASH = generate_password_hash(PASSWORD)     # hash ONCE: scrypt is slow and every test creates 6 users
 
 
+SMTP_SETTINGS = ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM")
+
+
+class _NoRealEmail:
+    """Stands in for smtplib.SMTP during tests, so no test can ever reach a real mail server."""
+    def __init__(self, *args, **kwargs):
+        raise RuntimeError("A test tried to send a real email. Mock smtplib.SMTP in that test instead.")
+
+
+@pytest.fixture(autouse=True)
+def no_real_email(monkeypatch):
+    """Tests must never send real email.
+
+    app.py loads the developer's .env, which may hold real Gmail settings. Without this, every
+    invite, reset and notification made by the tests was really sent, and mail to the made-up
+    test addresses bounced back to the team inbox. Tests that check sending set their own
+    SMTP_HOST and mock smtplib.SMTP themselves, which overrides this.
+    """
+    for name in SMTP_SETTINGS:
+        monkeypatch.delenv(name, raising=False)
+    import smtplib
+    monkeypatch.setattr(smtplib, "SMTP", _NoRealEmail)
+
+
 def future(days=7):
     """An ISO date `days` from today (Kuala Lumpur)."""
     return (timeutil.today_kl() + timedelta(days=days)).isoformat()
