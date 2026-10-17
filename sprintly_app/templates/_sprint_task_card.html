@@ -28,7 +28,7 @@
       {% elif t['stage'] == 'in_review' %}{% set moves = [('completed', 'Mark completed'), ('in_progress', 'Back to In progress')] %}
       {% else %}{% set moves = [('in_review', 'Reopen')] %}{% endif %}
       {% for target, label in moves %}
-      <form method="POST" action="{{ url_for('tasks.move_task', task_id=t['id']) }}" class="inline-form">
+      <form method="POST" action="{{ url_for('tasks.move_task', task_id=t['id']) }}" class="inline-form" data-keep-scroll>
         <input type="hidden" name="to" value="{{ target }}">
         <button class="btn btn-outline btn-sm" type="submit">{{ label }}</button>
       </form>
