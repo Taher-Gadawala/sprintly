@@ -44,7 +44,7 @@ def test_existing_tasks_become_tasks_after_the_upgrade(tmp_path, monkeypatch):
 
 def test_type_list_has_the_four_types_in_order_with_help():
     assert task_types.VALUES == ("bug", "task", "feature", "us")
-    assert [task_types.LABELS[v] for v in task_types.VALUES] == ["Bug", "Task", "Feature", "US"]
+    assert [task_types.LABELS[v] for v in task_types.VALUES] == ["Bug", "Task", "Feature", "Story"]
     assert all(task_types.HELP[v] for v in task_types.VALUES)
 
 

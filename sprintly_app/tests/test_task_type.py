@@ -1,6 +1,7 @@
 """FS2101-380: the Type feature (create, edit, dropdown, badge, filter, report)."""
 import database as db
 import reports
+import task_types
 from tests.conftest import sprint_row, task_row
 
 
@@ -73,10 +74,10 @@ def test_add_task_form_has_the_dropdown_with_four_options_and_a_tooltip(world, l
     html = login("manager@demo.com").get(f"/boards/{world['board']}").get_data(as_text=True)
     tag = html.split('aria-label="Task type"')[1]
     select = tag.split("</select>")[0]
-    for label in ("Bug", "Task", "Feature", "US"):
+    for label in ("Bug", "Task", "Feature", "Story"):
         assert f">{label}</option>" in select
     assert select.startswith(' title="Bug: Something that is broken')          # tooltip lists all four types
-    assert "US: A user story" in select
+    assert "Story: A user story" in select
 
 
 def test_edit_form_preselects_the_current_type(world, login, make_task):
@@ -100,16 +101,16 @@ def test_badge_appears_on_cards_detail_and_my_tasks(world, login, make_task, mak
 
 def _titles_on_board(client, world, query=""):
     html = client.get(f"/boards/{world['board']}{query}").get_data(as_text=True)
-    return {t for t in ("Bug one", "Feature one", "Task one", "US one") if t in html}
+    return {t for t in ("Bug one", "Feature one", "Task one", "Story one") if t in html}
 
 
 def test_filter_shows_only_the_chosen_type(world, login, make_task):
-    for title, kind in (("Bug one", "bug"), ("Feature one", "feature"), ("Task one", "task"), ("US one", "us")):
+    for title, kind in (("Bug one", "bug"), ("Feature one", "feature"), ("Task one", "task"), ("Story one", "us")):
         make_task(title, type=kind)
     client = login("manager@demo.com")
-    assert _titles_on_board(client, world) == {"Bug one", "Feature one", "Task one", "US one"}
+    assert _titles_on_board(client, world) == {"Bug one", "Feature one", "Task one", "Story one"}
     assert _titles_on_board(client, world, "?type=bug") == {"Bug one"}
-    assert _titles_on_board(client, world, "?type=us") == {"US one"}
+    assert _titles_on_board(client, world, "?type=us") == {"Story one"}
 
 
 def test_type_filter_combines_with_the_other_filters(world, login, make_task):
@@ -162,3 +163,11 @@ def test_report_page_shows_the_type_table(world, login, make_task, make_sprint):
     make_task("a", sprint_id=sid, type="feature", stage="completed")
     html = login("manager@demo.com").get(f"/sprints/{sid}/report").get_data(as_text=True)
     assert "Tasks by type" in html and "badge-type-feature" in html
+
+
+def test_user_story_type_is_labelled_story_like_jira(world, login, make_task):
+    # FS2101-376: the label people see is "Story"; the stored value stays "us" so no migration is needed.
+    assert task_types.LABELS["us"] == "Story"
+    tid = make_task("Login story", type="us")
+    html = login("manager@demo.com").get(f"/tasks/{tid}").get_data(as_text=True)
+    assert ">Story</span>" in html and ">US</span>" not in html

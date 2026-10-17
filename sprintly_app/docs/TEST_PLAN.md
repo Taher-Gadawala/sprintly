@@ -60,7 +60,7 @@ Priority: **M** = must pass for release, **S** = should pass.
 | T06 | S | Reset | Use **Forgot your password?** with a real and a made-up email | Same message for both; the real one receives a link that works once |
 | T07 | M | Permissions | Member opens another group's board URL | 403 page, no data shown |
 | T08 | M | Permissions | Member tries the Team page | 403 page |
-| T09 | M | Board | Manager creates a board, adds a task of each type (Bug, Task, Feature, US) | All four appear with the right pill; the Type filter finds each |
+| T09 | M | Board | Manager creates a board, adds a task of each type (Bug, Task, Feature, Story) | All four appear with the right pill; the Type filter finds each |
 | T10 | M | Task | Create a task with 0 hours, 999 hours, 1000 hours, and text in the hours box | 0 and 999 save; 1000 and text are refused with a message |
 | T11 | M | Task | Create a task with a delivery date in the past | Refused with a message |
 | T12 | M | Task | Edit and delete a task you created; try on a task someone else created | Own task works; the other is refused for a plain member |
