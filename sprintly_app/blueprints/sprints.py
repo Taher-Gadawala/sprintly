@@ -2,6 +2,7 @@ from flask import Blueprint, request, render_template, redirect, url_for, flash,
 
 import database as db
 import mailer
+import notifications
 import sprint_members
 import stats
 import timeutil
@@ -21,6 +22,51 @@ def _valid_scrum_master(board, raw_id):
     if not str(raw_id).isdigit() or int(raw_id) not in allowed:
         abort(400)
     return int(raw_id)
+
+
+def _task_lines(titles, limit=10):
+    lines = [f"  - {title}" for title in titles[:limit]]
+    if len(titles) > limit:
+        lines.append(f"  ...and {len(titles) - limit} more")
+    return lines
+
+
+def _notify_sprint_started(sprint, board, actor):
+    """One email per person on the sprint, listing THEIR tasks (FS2101-373). The person who pressed Start is skipped."""
+    link = url_for("boards.view_board", board_id=board["id"], _external=True)
+    messages = []
+    for member in db.query("SELECT user_id FROM sprint_members WHERE sprint_id=?", (sprint["id"],)):
+        mine = [t["title"] for t in db.query(
+            "SELECT title FROM tasks WHERE sprint_id=? AND assignee_id=? AND deleted_at IS NULL ORDER BY title",
+            (sprint["id"], member["user_id"]))]
+        lines = [f"{sprint['name']} on the board {board['name']} has started.",
+                 f"Target end date: {sprint['end_date']}" if sprint["end_date"] else "No target end date is set.", ""]
+        if mine:
+            lines += [f"Your tasks ({len(mine)}):", *_task_lines(mine)]
+        else:
+            lines.append("You have no tasks in it yet." if sprint["scrum_master_id"] != member["user_id"]
+                         else "You are the Scrum Master of this sprint.")
+        lines += ["", f"Open the board: {link}"]
+        messages += notifications.message_for(member["user_id"], f"{sprint['name']} has started", "\n".join(lines),
+                                              skip_user_id=actor["id"])
+    notifications.dispatch(messages)
+
+
+def _notify_sprint_unfinished(sprint, board, actor, unfinished, destination):
+    """Tell each person whose tasks were NOT finished, and where those tasks went (FS2101-373)."""
+    link = url_for("boards.view_board", board_id=board["id"], _external=True)
+    by_person = {}
+    for t in unfinished:
+        if t["assignee_id"]:
+            by_person.setdefault(t["assignee_id"], []).append(t["title"])
+    messages = []
+    for user_id, titles in by_person.items():
+        body = "\n".join([
+            f"{sprint['name']} on the board {board['name']} has ended.",
+            f"{len(titles)} of your task{'s' if len(titles) != 1 else ''} {'were' if len(titles) != 1 else 'was'} not finished "
+            f"and moved to {destination}:", "", *_task_lines(sorted(titles)), "", f"Open the board: {link}"])
+        messages += notifications.message_for(user_id, f"{sprint['name']} ended with unfinished tasks", body, skip_user_id=actor["id"])
+    notifications.dispatch(messages)
 
 
 @bp.route("/boards/<int:board_id>/sprints", methods=["POST"])
@@ -208,6 +254,7 @@ def start_sprint(sprint_id):
     )
     sprint_members.sync(sprint_id)
     db.log_history("sprint", sprint_id, sprint["name"], "started", user["id"], board["group_id"])
+    _notify_sprint_started(sprint, board, user)
     # Starting a sprint from the board page should keep you on the board --
     # that's where you'll see it switch from a Planning column to live
     # In Progress / Completed columns. Starting from the standalone
@@ -239,7 +286,7 @@ def complete_sprint(sprint_id):
             flash("There is no planning sprint to move the unfinished tasks into. Plan a sprint first, or return them to the backlog.", "error")
             return redirect(request.referrer or url_for("sprints.view_sprint", sprint_id=sprint_id))
     unfinished = db.query(
-        "SELECT id, title, stage FROM tasks WHERE sprint_id=? AND deleted_at IS NULL AND stage != 'completed'", (sprint_id,)
+        "SELECT id, title, stage, assignee_id FROM tasks WHERE sprint_id=? AND deleted_at IS NULL AND stage != 'completed'", (sprint_id,)
     )
 
     # One transaction: either the sprint closes AND its tasks move, or nothing changes.
@@ -264,6 +311,7 @@ def complete_sprint(sprint_id):
         db.log_history("task", t["id"], t["title"], f"carried over from {sprint['name']} to {destination}",
                        user["id"], board["group_id"])
     if unfinished:
+        _notify_sprint_unfinished(sprint, board, user, unfinished, destination)
         flash(f"{len(unfinished)} unfinished task(s) moved to {destination}.", "success")
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 
