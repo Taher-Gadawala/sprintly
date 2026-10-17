@@ -1,6 +1,7 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
 
 import database as db
+import notifications
 import sprint_members
 import task_types
 import validators
@@ -53,7 +54,23 @@ def create_task(board_id):
          expected_hours, expected_delivery_date, user["id"], task_type),
     )
     db.log_history("task", tid, title, "created", user["id"], board["group_id"])
+    if assignee_id:
+        _notify_assigned(tid, user, board)
     return redirect(url_for("boards.view_board", board_id=board_id))
+
+
+def _notify_assigned(task_id, actor, board):
+    """Tell the new assignee, unless they assigned it to themselves (FS2101-372)."""
+    task = db.query("SELECT * FROM tasks WHERE id=?", (task_id,), one=True)
+    lines = [f"{actor['name']} assigned you a task on the board {board['name']}:", "", f"  {task['title']}",
+             f"  Priority: {task['priority']}"]
+    if task["expected_hours"]:
+        lines.append(f"  Estimate: {task['expected_hours']:g} h")
+    if task["expected_delivery_date"]:
+        lines.append(f"  Due: {task['expected_delivery_date']}")
+    lines += ["", f"Open it: {url_for('task_views.view_task', task_id=task_id, _external=True)}"]
+    notifications.dispatch(notifications.message_for(
+        task["assignee_id"], f"{actor['name']} assigned you: {task['title']}", "\n".join(lines), skip_user_id=actor["id"]))
 
 
 def _get_sprint_for_task(task):
@@ -131,6 +148,8 @@ def edit_task(task_id):
     )
     db.log_history("task", task_id, title, "updated", user["id"], board["group_id"])
     sprint_members.sync(task["sprint_id"])            # a changed assignee changes who is on the sprint
+    if assignee_id and assignee_id != task["assignee_id"]:
+        _notify_assigned(task_id, user, board)
     return redirect(back)
 
 
