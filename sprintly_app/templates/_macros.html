@@ -15,7 +15,7 @@
 </div>
 {% endmacro %}
 
-{# Small coloured pill: Bug / Task / Feature / US (FS2101-379). #}
+{# Small coloured pill: Bug / Task / Feature / Story (FS2101-379). #}
 {% macro type_badge(task) %}
 <span class="badge badge-type badge-type-{{ task['type'] or 'task' }}" title="{{ task_type_help[task['type'] or 'task'] }}">{{ task_type_labels[task['type'] or 'task'] }}</span>
 {% endmacro %}

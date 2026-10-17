@@ -626,7 +626,7 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
   .login-form { padding: 24px 20px; }
 }
 
-/* ---------- task type (Bug / Task / Feature / US) ---------- */
+/* ---------- task type (Bug / Task / Feature / Story) ---------- */
 .type-help { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: var(--border); color: var(--ink); font-size: .68rem; font-weight: 700; cursor: help; margin-left: 4px; }
 .badge-type { text-transform: none; letter-spacing: 0; font-size: .7rem; }
 .badge-type-bug { color: #8E1426; background: #FBE4E7; }

@@ -114,7 +114,10 @@
       if (res.ok) {
         card.classList.add('drop-saved');
         toast('Moved to ' + NAMES[to] + '.', 'success');
-        setTimeout(function () { window.location.reload(); }, 700);    // reload so buttons, counts and charts are exact
+        setTimeout(function () {                                         // reload so buttons, counts and charts are exact,
+          if (window.sprintlyKeepScroll) window.sprintlyKeepScroll();    // and come back at the same place (FS2101-381)
+          window.location.reload();
+        }, 700);
       } else {
         putBack(card, o);
         toast(res.data.error || (res.status === 403 ? 'You are not allowed to move this task.' : 'That move did not work. The card was put back.'), 'error');

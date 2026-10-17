@@ -56,7 +56,7 @@ In **Product backlog** press **+ Add task**, fill in the form and press **Add to
 |-------|---------|
 | Title | Required. What needs doing |
 | Description | Optional detail |
-| Type | **Bug** (something broken), **Task** (a piece of work), **Feature** (new capability), **US** (a user story). Left blank means Task |
+| Type | **Bug** (something broken), **Task** (a piece of work), **Feature** (new capability), **Story** (a user story). Left blank means Task |
 | Priority | Low, medium, high, urgent |
 | Expected hours | Your estimate, from 0 to 999. The charts are built from this |
 | Expected delivery date | Today or later |
