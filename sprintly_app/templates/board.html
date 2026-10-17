@@ -48,7 +48,7 @@
 
 {% include "_board_filters.html" %}
 
-<div class="scrumboard">
+<div class="scrumboard" data-live="board">
 
   <!-- Column: Product backlog -->
   <div class="board-column">
@@ -299,7 +299,7 @@
 </div>
 
 {% if active_sprint %}
-<div class="sprint-summary-bar">
+<div class="sprint-summary-bar" data-live="summary">
   <div>
     <strong>{{ active_sprint['name'] }}</strong>
     <span class="hint">
