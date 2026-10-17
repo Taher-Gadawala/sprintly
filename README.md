@@ -2,16 +2,20 @@
 
 FIT2101 S2 2026 group repository (Team KODIT).
 
-Sprintly is a scrum board for software teams, built with Flask, Jinja and SQLite. It has boards with a backlog and sprint columns (To Do, In Progress, In Review, Completed), sprint planning, time logging, burndown and effort charts, sprint reports, role-based permissions and invitations by email.
+Sprintly is a scrum board for software teams, built with Flask, Jinja and SQLite. It has boards with a backlog and sprint columns (To Do, In Progress, In Review, Completed), sprint planning, drag and drop, time logging, burndown and effort charts with a statistical prediction, a velocity chart, sprint reports, task types, role-based permissions, invitations, password reset and notifications by email.
 
-## Team (Sprint 2)
+**Live site:** https://sprintly.pythonanywhere.com
 
-- Scrum Master: Hah Haw En
-- Deputy Scrum Master: Chester Ng
-- Project Manager: Taher Yusufali Gadawala
-- Chief Software Testing Manager: Aung Myo Sett
-- Chief Backend Developer: Jonathan Che
-- Chief Frontend Developer: Naing Bhone Htet
+## Team
+
+| Role | Sprint 2 | Sprint 3 |
+|---|---|---|
+| Scrum Master | Hah Haw En | Taher Yusufali Gadawala |
+| Deputy Scrum Master | Chester Ng | Hah Haw En |
+| Project Manager | Taher Yusufali Gadawala | Chester Ng |
+| Chief Software Testing Manager | Aung Myo Sett | Jonathan Che |
+| Chief Backend Developer | Jonathan Che | Aung Myo Sett |
+| Chief Frontend Developer | Naing Bhone Htet | Naing Bhone Htet |
 
 ## Run the app
 
@@ -55,16 +59,26 @@ python -m pytest
   - `templates/`, `static/`: pages, styles and scripts
   - `migrations/`: numbered database upgrades that run when the app starts
   - `tests/`: the automated tests
-- `.gitlab-ci.yml`: runs the tests in GitLab
+- `.gitlab-ci.yml`: CI runs the tests (with coverage) on every merge request and on `dev` and `main`; CD deploys `main` to the live site
+- `deploy/pythonanywhere.sh`: the deployment script used by CD
 
 ## Git workflow
 
 - Branches: `main` (stable) and `dev` (integration). Work happens on `feature/FS2101-<number>-<short-name>`.
 - Nobody commits directly to `main` or `dev`. Every branch is merged into `dev` with a merge request that a different team member reviews.
 - Commit messages look like `type: what changed (FS2101-123)`, where type is feat, fix, refactor, test, docs, style or chore.
-- At the end of a sprint `dev` is merged into `main` and tagged (Sprint 2 is `Sprint-02`).
+- At the end of a sprint `dev` is merged into `main` and tagged (`Sprint-02`, `Sprint-03`).
 
 ## Documents
+
+Guides in `sprintly_app/docs/`:
+
+- [User guide](sprintly_app/docs/USER_GUIDE.md): using Sprintly as a member, manager or admin
+- [Admin guide](sprintly_app/docs/ADMIN_GUIDE.md): installing, settings, email, backups and updates
+- [Technical guide](sprintly_app/docs/TECH_GUIDE.md): how the code is organised
+- [Deployment guide](sprintly_app/docs/DEPLOYMENT.md) and [hosting decision](sprintly_app/docs/HOSTING_DECISION.md)
+- [Smoke test](sprintly_app/docs/SMOKE_TEST.md), [test plan](sprintly_app/docs/TEST_PLAN.md) and [test report](sprintly_app/docs/TEST_REPORT.md)
+- [Accessibility](sprintly_app/docs/ACCESSIBILITY.md) and [burndown prediction](sprintly_app/docs/PREDICTION.md)
 
 The project plan, risk register and AI usage log are in the team Google Drive folder. The product and sprint backlogs are in the Jira project FS2101.
 
