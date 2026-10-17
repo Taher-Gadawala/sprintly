@@ -72,6 +72,14 @@ def register(app):
         detail = err.description if code == 400 and err.description != BadRequest.description else None
         return page(code, detail)
 
+    @app.errorhandler(OverflowError)
+    def too_big(err):
+        """/boards/99999999999999999999 is a number no row can have: that is a 'not found', not a crash."""
+        if "SQLite INTEGER" in str(err):
+            logger.info("404 %s %s user=%s id too large", request.method, request.path, _who())
+            return page(404)
+        return server_error(err)
+
     @app.errorhandler(Exception)
     def server_error(err):
         reference = uuid.uuid4().hex[:8].upper()
