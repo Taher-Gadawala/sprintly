@@ -663,3 +663,7 @@ details.disclosure[open] > summary { margin-bottom: 14px; }
 .velocity-data { margin-top: 10px; font-size: .86rem; }
 .velocity-data summary { cursor: pointer; color: var(--ink-soft); }
 .velocity-data table { margin-top: 8px; }
+
+/* ---------- profile: notification switch ---------- */
+.check-row { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; line-height: 1.4; cursor: pointer; }
+.check-row input { margin-top: 3px; width: 18px; height: 18px; flex: none; }

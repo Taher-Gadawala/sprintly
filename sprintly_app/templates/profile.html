@@ -28,4 +28,16 @@
     <button class="btn btn-primary" type="submit">Update password</button>
   </form>
 </div>
+
+<div class="card" style="max-width:440px;margin-top:20px">
+  <h3>Email notifications</h3>
+  <form method="POST" action="{{ url_for('auth.profile_notifications') }}">
+    <label class="check-row">
+      <input type="checkbox" name="email_notifications" value="on" {{ 'checked' if current_user['email_notifications'] }}>
+      Email me when work is assigned to me, a sprint I am in starts, or a sprint ends with my tasks unfinished
+    </label>
+    <p class="hint">You are never emailed about something you did yourself.</p>
+    <button class="btn btn-primary" type="submit">Save</button>
+  </form>
+</div>
 {% endblock %}

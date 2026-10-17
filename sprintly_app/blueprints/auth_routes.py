@@ -10,6 +10,7 @@ import database as db
 import invites
 import lockout
 import mailer
+import notifications
 import passwords
 import resets
 from auth import login_required, current_user
@@ -150,3 +151,12 @@ def profile():
             flash("Password changed.", "success")
             return redirect(url_for("auth.profile"))
     return render_template("profile.html")
+
+
+@bp.route("/profile/notifications", methods=["POST"])
+@login_required
+def profile_notifications():
+    on = request.form.get("email_notifications") == "on"        # an unticked box sends nothing at all
+    notifications.set_preference(current_user()["id"], on)
+    flash("Email notifications are on." if on else "Email notifications are off.", "success")
+    return redirect(url_for("auth.profile"))
