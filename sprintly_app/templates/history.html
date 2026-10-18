@@ -32,7 +32,7 @@
       <td>{{ e['timestamp']|kl }}{% if e['action']=='deleted' and e['timestamp'] < cutoff %} <span class="hint">(eligible for purge)</span>{% endif %}</td>
       <td>{{ e['user_name'] or '—' }}</td>
       <td style="text-transform:capitalize">{{ e['action'] }}</td>
-      <td style="text-transform:capitalize">{{ e['entity_type'] }}</td>
+      <td>{% if e['entity_type'] == 'task' and e['task_type'] %}{{ task_type_labels[e['task_type']] }}{% else %}{{ e['entity_type']|capitalize }}{% endif %}</td>
       <td>{{ e['entity_name'] or ('#' ~ e['entity_id']) }}</td>
     </tr>
     {% endfor %}

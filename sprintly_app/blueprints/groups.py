@@ -45,8 +45,11 @@ def group_history(group_id):
     if not can_manage_group(user, group_id):
         abort(403)
     kind = request.args.get("type", "")
-    sql = """SELECT h.*, u.name as user_name FROM history_log h
+    # For tasks, also fetch the task's type so the log says Story, Bug, Feature or Task instead of
+    # just "task". Deleted tasks stay in the tasks table (soft delete), so their type is kept too.
+    sql = """SELECT h.*, u.name as user_name, t.type as task_type FROM history_log h
              LEFT JOIN users u ON u.id = h.user_id
+             LEFT JOIN tasks t ON h.entity_type = 'task' AND t.id = h.entity_id
              WHERE h.group_id=?"""
     params = [group_id]
     if kind in ("task", "sprint", "board", "group"):
@@ -63,7 +66,8 @@ def purge_history(group_id):
     user = current_user()
     if not can_manage_group(user, group_id):
         abort(403)
-    cutoff = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
+    # Same cutoff as the "(eligible for purge)" hint on the page: 30 days before today in Kuala Lumpur.
+    cutoff = (timeutil.today_kl() - datetime.timedelta(days=30)).isoformat()
     db.execute("DELETE FROM history_log WHERE group_id=? AND action='deleted' AND timestamp < ?", (group_id, cutoff))
     flash("Deletion records older than 1 month were purged.", "success")
     return redirect(url_for("groups.group_history", group_id=group_id))
