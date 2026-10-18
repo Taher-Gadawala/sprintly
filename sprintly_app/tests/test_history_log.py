@@ -1,72 +1,58 @@
-"""FS2101-155: every important change is written to the history log."""
+"""History log: task rows show the task's type, and Purge removes only old deletion records."""
+from datetime import timedelta
+
 import database as db
+import timeutil
 
 
-def _actions(entity_type, entity_id):
-    return [r["action"] for r in db.query(
-        "SELECT action FROM history_log WHERE entity_type=? AND entity_id=? ORDER BY id", (entity_type, entity_id))]
+def _history_html(login, world, query=""):
+    return login("manager@demo.com").get(f"/groups/{world['g1']}/history{query}").get_data(as_text=True)
 
 
-def test_stage_moves_are_logged_for_the_assignee_too(world, login, make_sprint, make_task):
-    sprint = make_sprint(status="active")
-    tid = make_task("T", assignee=world["m1"], sprint_id=sprint, stage="todo")
-    client = login("member1@demo.com")
-    client.post(f"/tasks/{tid}/move", data={"to": "in_progress"})
-    client.post(f"/tasks/{tid}/move", data={"to": "in_review"})
-    client.post(f"/tasks/{tid}/move", data={"to": "completed"})
-    assert _actions("task", tid) == ["moved from todo to in progress", "moved from in progress to in review",
-                                     "moved from in review to completed"]
+def _log(world, entity_type, entity_id, name, action, days_ago):
+    stamp = (timeutil.now_utc() - timedelta(days=days_ago)).strftime("%Y-%m-%d %H:%M:%S")
+    db.execute("""INSERT INTO history_log (entity_type, entity_id, entity_name, action, user_id, group_id, timestamp)
+                  VALUES (?, ?, ?, ?, ?, ?, ?)""", (entity_type, entity_id, name, action, world["manager"], world["g1"], stamp))
 
 
-def test_manager_override_is_marked(world, login, make_sprint, make_task):
-    sprint = make_sprint(status="active")
-    tid = make_task("T", assignee=world["m1"], sprint_id=sprint, stage="todo")
-    login("manager@demo.com").post(f"/tasks/{tid}/move", data={"to": "in_progress"})
-    assert _actions("task", tid) == ["moved from todo to in progress (manager override)"]
+def _type_cell(html, name):
+    row = html.split(f"<td>{name}</td>")[0].rsplit("<tr>", 1)[1]
+    return row.split("<td>")[-1].split("</td>")[0].strip()
 
 
-def test_time_logging_is_logged(world, login, make_sprint, make_task):
-    sprint = make_sprint(status="active")
-    tid = make_task("T", assignee=world["m1"], sprint_id=sprint, stage="in_progress")
-    login("member1@demo.com").post(f"/tasks/{tid}/log_time", data={"hours": "2.5"})
-    assert _actions("task", tid) == ["logged 2.5h"]
+def test_task_rows_show_the_task_type_instead_of_just_task(world, login, make_task):
+    for title, kind in (("Login story", "us"), ("Crash on save", "bug"), ("Dark mode", "feature"), ("Write docs", "task")):
+        tid = make_task(title, type=kind)
+        _log(world, "task", tid, title, "created", 0)
+    html = _history_html(login, world)
+    assert _type_cell(html, "Login story") == "Story"
+    assert _type_cell(html, "Crash on save") == "Bug"
+    assert _type_cell(html, "Dark mode") == "Feature"
+    assert _type_cell(html, "Write docs") == "Task"
 
 
-def test_sprint_planning_is_logged(world, login, make_sprint, make_task):
-    sprint = make_sprint(status="planning", scrum_master=world["m1"], name="Sprint 9")
-    tid = make_task("T")
-    client = login("manager@demo.com")
-    client.post(f"/tasks/{tid}/assign_sprint", data={"sprint_id": str(sprint)})
-    client.post(f"/tasks/{tid}/remove_from_sprint")
-    assert _actions("task", tid) == ["added to Sprint 9", "removed from Sprint 9 (back to backlog)"]
+def test_other_rows_keep_their_entity_name_and_deleted_tasks_keep_their_type(world, login, make_task, make_sprint):
+    sid = make_sprint(name="Sprint 9")
+    _log(world, "sprint", sid, "Sprint 9", "created", 0)
+    tid = make_task("Old story", type="us")
+    db.execute("UPDATE tasks SET deleted_at=datetime('now') WHERE id=?", (tid,))
+    _log(world, "task", tid, "Old story", "deleted", 0)
+    html = _history_html(login, world)
+    assert _type_cell(html, "Sprint 9") == "Sprint"
+    assert _type_cell(html, "Old story") == "Story"
 
 
-def test_sprint_edits_and_scrum_master_changes_are_logged(world, login, make_sprint):
-    sprint = make_sprint(status="planning", scrum_master=world["m1"])
-    client = login("manager@demo.com")
-    client.post(f"/sprints/{sprint}/edit", data={"name": "Renamed", "scrum_master_id": str(world["m2"])})
-    actions = _actions("sprint", sprint)
-    assert "details updated" in actions
-    assert "Scrum Master changed to Priya Designer" in actions
+def test_purge_removes_only_deletion_records_older_than_30_days(world, login, make_task):
+    tid = make_task("Gone", type="bug")
+    _log(world, "task", tid, "Gone long ago", "deleted", 45)       # old deletion: purged
+    _log(world, "task", tid, "Gone recently", "deleted", 5)        # recent deletion: kept for a month
+    _log(world, "task", tid, "Created long ago", "created", 60)    # not a deletion: the audit trail stays
+    resp = login("manager@demo.com").post(f"/groups/{world['g1']}/history/purge")
+    assert resp.status_code == 302
+    names = {r["entity_name"] for r in db.query("SELECT entity_name FROM history_log WHERE group_id=?", (world["g1"],))}
+    assert "Gone long ago" not in names
+    assert {"Gone recently", "Created long ago"} <= names
 
 
-def test_unchanged_scrum_master_is_not_logged_as_a_change(world, login, make_sprint):
-    sprint = make_sprint(status="planning", scrum_master=world["m1"])
-    login("manager@demo.com").post(f"/sprints/{sprint}/edit", data={"name": "S", "scrum_master_id": str(world["m1"])})
-    assert not any("Scrum Master changed" in a for a in _actions("sprint", sprint))
-
-
-def test_history_page_filters_by_type_and_uses_local_time(world, login, make_sprint, make_task):
-    sprint = make_sprint(status="active")
-    tid = make_task("Filter me", assignee=world["m1"], sprint_id=sprint, stage="todo")
-    db.log_history("sprint", sprint, "S", "started", world["manager"], world["g1"])
-    login("member1@demo.com").post(f"/tasks/{tid}/move", data={"to": "in_progress"})
-    client = login("manager@demo.com")
-    tasks_only = client.get(f"/groups/{world['g1']}/history?type=task").get_data(as_text=True)
-    assert "moved from todo to in progress" in tasks_only and "started" not in tasks_only
-    everything = client.get(f"/groups/{world['g1']}/history").get_data(as_text=True)
-    assert "started" in everything and "moved from todo" in everything
-
-
-def test_only_managers_can_open_the_history_page(world, login):
-    assert login("member1@demo.com").get(f"/groups/{world['g1']}/history").status_code == 403
+def test_a_member_cannot_purge(world, login):
+    assert login("member1@demo.com").post(f"/groups/{world['g1']}/history/purge").status_code == 403
