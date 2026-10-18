@@ -4,7 +4,7 @@
 <div class="auth-shell">
   <div class="card auth-card">
     <div class="brand">
-      <h2>Sprintly</h2>
+      <h1 class="auth-title">Set up your Sprintly account</h1>
       {% if invalid %}
         <p class="hint">This invite link is invalid, already used, or expired.</p>
       {% else %}
@@ -17,17 +17,16 @@
     {% else %}
     <form method="POST">
       <div class="field">
-        <label>Email</label>
-        <input type="email" value="{{ invited['email'] }}" disabled>
+        <label>Email
+        <input type="email" value="{{ invited['email'] }}" disabled></label>
       </div>
       <div class="field">
-        <label>New password</label>
-        <input type="password" name="password" required minlength="8" autofocus>
-        <p class="hint" style="margin:4px 0 0">At least 8 characters.</p>
+        <label for="invite-password">New password</label>
+        <input type="password" id="invite-password" name="password" required minlength="10" maxlength="128" autofocus autocomplete="new-password" data-password-rules>
       </div>
       <div class="field">
-        <label>Confirm password</label>
-        <input type="password" name="confirm" required minlength="8">
+        <label for="invite-confirm">Confirm password</label>
+        <input type="password" id="invite-confirm" name="confirm" required minlength="10" maxlength="128" autocomplete="new-password">
       </div>
       <button class="btn btn-primary btn-block" type="submit">Set password</button>
     </form>

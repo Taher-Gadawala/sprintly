@@ -35,12 +35,11 @@ def test_manager_of_another_group_is_blocked(world, login, make_sprint, make_tas
     assert login("manager2@demo.com").post(f"/sprints/{sprint}/start").status_code == 403
 
 
-def test_members_cannot_create_edit_or_add_members(world, login, make_sprint):
+def test_members_cannot_create_or_edit_sprints(world, login, make_sprint):
     sprint = make_sprint(status="planning", scrum_master=world["m1"])
     client = login("member1@demo.com")             # even the Scrum Master cannot edit sprint settings
     assert client.post(f"/boards/{world['board']}/sprints", data={"name": "Mine", "scrum_master_id": str(world["m1"])}).status_code == 403
     assert client.post(f"/sprints/{sprint}/edit", data={"name": "Renamed"}).status_code == 403
-    assert client.post(f"/sprints/{sprint}/members", data={"user_id": str(world["m3"])}).status_code == 403
 
 
 def test_manager_can_create_sprint_with_valid_scrum_master(world, login):

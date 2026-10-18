@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import empty_state %}
+{% from "_macros.html" import empty_state, type_select %}
 {% block title %}{{ board['name'] }} · Sprintly{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -17,8 +17,8 @@
           <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
           <form method="POST" action="{{ url_for('boards.edit_board', board_id=board['id']) }}">
             <div class="field">
-              <label>Board name</label>
-              <input type="text" name="name" value="{{ board['name'] }}" required>
+              <label>Board name
+              <input type="text" name="name" value="{{ board['name'] }}" required></label>
             </div>
             <button class="btn btn-primary btn-block btn-sm" type="submit">Save</button>
           </form>
@@ -36,20 +36,30 @@
   </div>
 </div>
 
+{% set sprint_arg = active_sprint['id'] if active_sprints|length > 1 else None %}
+{% if active_sprints|length > 1 %}
+<nav class="sprint-tabs" aria-label="Active sprints on this board">
+  {% for s in active_sprints %}
+  <a href="{{ url_for('boards.view_board', board_id=board['id'], sprint=s['id'], sort=sort, q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None, type=filters['type'] or None) }}"
+     class="sprint-tab {{ 'active' if s['id'] == active_sprint['id'] }}" {% if s['id'] == active_sprint['id'] %}aria-current="page"{% endif %}>{{ s['name'] }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
 {% include "_board_filters.html" %}
 
-<div class="scrumboard">
+<div class="scrumboard" data-live="board">
 
   <!-- Column: Product backlog -->
   <div class="board-column">
     <div class="board-column-head">
-      <h3>Product backlog</h3>
+      <h3 aria-level="2">Product backlog</h3>
       <span class="col-count">{{ backlog|length }}</span>
     </div>
     <div class="board-column-actions">
       <div class="sort-tabs" style="margin-bottom:8px">
-        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='priority', q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None) }}" class="{{ 'active' if sort=='priority' }}">Priority</a>
-        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='recent', q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None) }}" class="{{ 'active' if sort=='recent' }}">Recent</a>
+        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='priority', sprint=sprint_arg, q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None, type=filters['type'] or None) }}" class="{{ 'active' if sort=='priority' }}">Priority</a>
+        <a href="{{ url_for('boards.view_board', board_id=board['id'], sort='recent', sprint=sprint_arg, q=filters['q'] or None, assignee=filters['assignee'] or None, priority=filters['priority'] or None, type=filters['type'] or None) }}" class="{{ 'active' if sort=='recent' }}">Recent</a>
       </div>
       {% if can_create_task(current_user, board) %}
       <details class="disclosure">
@@ -59,36 +69,37 @@
             <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
             <form method="POST" action="{{ url_for('tasks.create_task', board_id=board['id']) }}">
               <div class="field">
-                <label>Title</label>
-                <input type="text" name="title" required>
+                <label>Title
+                <input type="text" name="title" required></label>
               </div>
               <div class="field">
-                <label>Description</label>
-                <textarea name="description" rows="2"></textarea>
+                <label>Description
+                <textarea name="description" rows="2"></textarea></label>
               </div>
+              {{ type_select('task') }}
               <div class="field">
-                <label>Priority</label>
+                <label>Priority
                 <select name="priority">
                   <option value="low">Low</option>
                   <option value="medium" selected>Medium</option>
                   <option value="high">High</option>
                   <option value="urgent">Urgent</option>
-                </select>
+                </select></label>
               </div>
               <div class="field">
-                <label>Expected hours</label>
-                <input type="number" name="expected_hours" min="0" step="0.5" value="0">
+                <label>Expected hours
+                <input type="number" name="expected_hours" min="0" step="0.5" value="0"></label>
               </div>
               <div class="field">
-                <label>Expected delivery date</label>
-                <input type="date" name="expected_delivery_date" min="{{ today }}">
+                <label>Expected delivery date
+                <input type="date" name="expected_delivery_date" min="{{ today }}"></label>
               </div>
               <div class="field">
-                <label>Assignee</label>
+                <label>Assignee
                 <select name="assignee_id">
                   <option value="">Unassigned</option>
                   {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
-                </select>
+                </select></label>
               </div>
               <button class="btn btn-primary btn-block" type="submit">Add to backlog</button>
             </form>
@@ -111,7 +122,7 @@
   {% if planning_sprint %}
   <div class="board-column planning-column">
     <div class="board-column-head">
-      <h3>{{ planning_sprint['name'] }} <span class="badge badge-status-planning">Planning</span></h3>
+      <h3 aria-level="2">{{ planning_sprint['name'] }} <span class="badge badge-status-planning">Planning</span></h3>
       <span class="col-count">{{ planning_tasks|length }}</span>
     </div>
     <div class="board-column-actions">
@@ -128,25 +139,25 @@
             <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
             <form method="POST" action="{{ url_for('sprints.edit_sprint', sprint_id=planning_sprint['id']) }}">
               <div class="field">
-                <label>Sprint name</label>
-                <input type="text" name="name" value="{{ planning_sprint['name'] }}" required>
+                <label>Sprint name
+                <input type="text" name="name" value="{{ planning_sprint['name'] }}" required></label>
               </div>
               <div class="field">
-                <label>Scrum master</label>
+                <label>Scrum master
                 <select name="scrum_master_id">
                   <option value="">None yet</option>
                   {% for m in members %}
                     <option value="{{ m['id'] }}" {{ 'selected' if planning_sprint['scrum_master_id']==m['id'] }}>{{ m['name'] }}</option>
                   {% endfor %}
-                </select>
+                </select></label>
               </div>
               <div class="field">
-                <label>Target end date</label>
-                <input type="date" name="end_date" value="{{ planning_sprint['end_date'] or '' }}" min="{{ today }}">
+                <label>Target end date
+                <input type="date" name="end_date" value="{{ planning_sprint['end_date'] or '' }}" min="{{ today }}"></label>
               </div>
               <div class="field">
-                <label>Product owner / client email</label>
-                <input type="email" name="product_owner_email" value="{{ planning_sprint['product_owner_email'] or '' }}" placeholder="owner@client.com">
+                <label>Product owner / client email
+                <input type="email" name="product_owner_email" value="{{ planning_sprint['product_owner_email'] or '' }}" placeholder="owner@client.com"></label>
               </div>
               <button class="btn btn-primary btn-block btn-sm" type="submit">Save changes</button>
             </form>
@@ -154,29 +165,10 @@
         </div>
       </details>
       {% endif %}
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
-        {% for m in planning_members %}
-        <span class="badge badge-role-member member-chip">{{ m['name'] }}
-          {% if can_manage %}
-          <form method="POST" action="{{ url_for('sprints.remove_sprint_member', sprint_id=planning_sprint['id'], user_id=m['id']) }}" class="inline-form"
-                data-confirm="Remove {{ m['name'] }} from this sprint?">
-            <button type="submit" class="chip-remove" aria-label="Remove {{ m['name'] }} from the sprint" title="Remove from sprint">&times;</button>
-          </form>
-          {% endif %}
-        </span>
-        {% endfor %}
+      <div class="sprint-people" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+        {% for m in planning_members %}<span class="badge badge-role-member member-chip">{{ m['name'] }}</span>
+        {% else %}<span class="hint">Nobody yet: people join automatically when a task is assigned to them.</span>{% endfor %}
       </div>
-      {% if can_manage %}
-      <details class="disclosure">
-        <summary>+ Add team member</summary>
-        <form method="POST" action="{{ url_for('sprints.add_sprint_member', sprint_id=planning_sprint['id']) }}" style="display:flex;gap:6px;margin-top:6px">
-          <select name="user_id" style="width:auto">
-            {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
-          </select>
-          <button class="btn btn-outline btn-sm" type="submit">Add</button>
-        </form>
-      </details>
-      {% endif %}
       {% if can_run_planning %}
       <form method="POST" action="{{ url_for('sprints.start_sprint', sprint_id=planning_sprint['id']) }}" style="margin-top:8px"
             data-confirm="Start this sprint? The backlog snapshot will be locked in.">
@@ -203,34 +195,25 @@
           <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
           <form method="POST" action="{{ url_for('sprints.create_sprint', board_id=board['id']) }}">
             <div class="field">
-              <label>Sprint name</label>
-              <input type="text" name="name" required placeholder="e.g. Sprint 1">
+              <label>Sprint name
+              <input type="text" name="name" required placeholder="e.g. Sprint 1"></label>
             </div>
             <div class="field">
-              <label>Scrum master</label>
+              <label>Scrum master
               <select name="scrum_master_id">
                 <option value="">None yet</option>
                 {% for m in members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
-              </select>
+              </select></label>
             </div>
             <div class="field">
-              <label>Target end date</label>
-              <input type="date" name="end_date" min="{{ today }}">
+              <label>Target end date
+              <input type="date" name="end_date" min="{{ today }}"></label>
             </div>
             <div class="field">
-              <label>Product owner / client email (invite)</label>
-              <input type="email" name="product_owner_email" placeholder="owner@client.com">
+              <label>Product owner / client email (invite)
+              <input type="email" name="product_owner_email" placeholder="owner@client.com"></label>
             </div>
-            <div class="field">
-              <label>Team members participating</label>
-              <fieldset class="checkbox-list">
-                {% for m in members %}
-                  <label><input type="checkbox" name="member_ids" value="{{ m['id'] }}"> {{ m['name'] }}</label>
-                {% else %}
-                  <span class="hint">No group members yet.</span>
-                {% endfor %}
-              </fieldset>
-            </div>
+            <p class="hint">Team members join the sprint automatically when a task is assigned to them.</p>
             <button class="btn btn-primary btn-block" type="submit">Create sprint</button>
           </form>
         </div>
@@ -248,11 +231,11 @@
   {% set scrum_master = active_scrum_master %}
   <div class="board-column">
     <div class="board-column-head">
-      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-todo);display:inline-block"></span> To Do</h3>
+      <h3 aria-level="2"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-todo);display:inline-block"></span> To Do</h3>
       <span class="col-count">{{ todo|length }}</span>
     </div>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%;background:var(--stage-todo)"></div></div>
-    <div class="board-column-body">
+    <div class="board-column-body" data-drop-stage="todo">
       {% for t in todo %}
         {% include "_sprint_task_card.html" %}
       {% else %}
@@ -263,11 +246,11 @@
 
   <div class="board-column">
     <div class="board-column-head">
-      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-progress);display:inline-block"></span> In progress</h3>
+      <h3 aria-level="2"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-progress);display:inline-block"></span> In progress</h3>
       <span class="col-count">{{ in_progress|length }}</span>
     </div>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>
-    <div class="board-column-body">
+    <div class="board-column-body" data-drop-stage="in_progress">
       {% for t in in_progress %}
         {% include "_sprint_task_card.html" %}
       {% else %}
@@ -278,11 +261,11 @@
 
   <div class="board-column">
     <div class="board-column-head">
-      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-review);display:inline-block"></span> In review</h3>
+      <h3 aria-level="2"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-review);display:inline-block"></span> In review</h3>
       <span class="col-count">{{ in_review|length }}</span>
     </div>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%;background:var(--stage-review)"></div></div>
-    <div class="board-column-body">
+    <div class="board-column-body" data-drop-stage="in_review">
       {% for t in in_review %}
         {% include "_sprint_task_card.html" %}
       {% else %}
@@ -293,7 +276,7 @@
 
   <div class="board-column">
     <div class="board-column-head">
-      <h3><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-done);display:inline-block"></span> Completed</h3>
+      <h3 aria-level="2"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--stage-done);display:inline-block"></span> Completed</h3>
       <span class="col-count">{{ completed|length }}</span>
     </div>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%;background:var(--stage-done)"></div></div>
@@ -303,7 +286,7 @@
       {% include "_complete_sprint_form.html" %}
     </div>
     {% endif %}
-    <div class="board-column-body">
+    <div class="board-column-body" data-drop-stage="completed">
       {% for t in completed %}
         {% include "_sprint_task_card.html" %}
       {% else %}
@@ -316,7 +299,7 @@
 </div>
 
 {% if active_sprint %}
-<div class="sprint-summary-bar">
+<div class="sprint-summary-bar" data-live="summary">
   <div>
     <strong>{{ active_sprint['name'] }}</strong>
     <span class="hint">
@@ -327,6 +310,27 @@
   <a href="{{ url_for('sprints.view_sprint', sprint_id=active_sprint['id']) }}" class="btn btn-outline">View burndown &amp; forecast &rarr;</a>
 </div>
 {% endif %}
+
+<div class="chart-card-large velocity-card" id="velocityCard" data-url="{{ url_for('boards.velocity_json', board_id=board['id']) }}">
+  <div class="chart-card-head">
+    <div>
+      <h3 aria-level="2">Velocity</h3>
+      <span class="hint">Hours planned and hours finished in the last 6 completed sprints</span>
+    </div>
+    <strong class="velocity-average" id="velocityAverage"></strong>
+  </div>
+  <div class="velocity-wrap"><canvas id="velocityChart" role="img" aria-label="Velocity chart"></canvas></div>
+  <p class="chart-note" id="velocityNote"></p>
+  <details class="velocity-data" id="velocityData" hidden>
+    <summary>Show the numbers as a table</summary>
+    <table>
+      <thead><tr><th>Sprint</th><th>Planned</th><th>Finished</th><th>Tasks done</th></tr></thead>
+      <tbody id="velocityRows"></tbody>
+    </table>
+  </details>
+</div>
+<script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/velocity.js') }}"></script>
 
 {% if other_sprints %}
 <div class="section">

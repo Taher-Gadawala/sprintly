@@ -14,25 +14,25 @@
           <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
           <form method="POST" action="{{ url_for('sprints.edit_sprint', sprint_id=sprint['id']) }}">
             <div class="field">
-              <label>Sprint name</label>
-              <input type="text" name="name" value="{{ sprint['name'] }}" required>
+              <label>Sprint name
+              <input type="text" name="name" value="{{ sprint['name'] }}" required></label>
             </div>
             <div class="field">
-              <label>Scrum master</label>
+              <label>Scrum master
               <select name="scrum_master_id">
                 <option value="">None yet</option>
                 {% for m in all_group_members %}
                   <option value="{{ m['id'] }}" {{ 'selected' if sprint['scrum_master_id']==m['id'] }}>{{ m['name'] }}</option>
                 {% endfor %}
-              </select>
+              </select></label>
             </div>
             <div class="field">
-              <label>Target end date</label>
-              <input type="date" name="end_date" value="{{ sprint['end_date'] or '' }}">
+              <label>Target end date
+              <input type="date" name="end_date" value="{{ sprint['end_date'] or '' }}"></label>
             </div>
             <div class="field">
-              <label>Product owner / client email</label>
-              <input type="email" name="product_owner_email" value="{{ sprint['product_owner_email'] or '' }}" placeholder="owner@client.com">
+              <label>Product owner / client email
+              <input type="email" name="product_owner_email" value="{{ sprint['product_owner_email'] or '' }}" placeholder="owner@client.com"></label>
             </div>
             <button class="btn btn-primary btn-block btn-sm" type="submit">Save changes</button>
           </form>
@@ -57,35 +57,19 @@
 <div class="section">
   <h2 style="font-size:1.05rem">Team on this sprint</h2>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    {% for m in members %}
-        <span class="badge badge-role-member member-chip">{{ m['name'] }}
-          {% if can_manage %}
-          <form method="POST" action="{{ url_for('sprints.remove_sprint_member', sprint_id=sprint['id'], user_id=m['id']) }}" class="inline-form"
-                data-confirm="Remove {{ m['name'] }} from this sprint?">
-            <button type="submit" class="chip-remove" aria-label="Remove {{ m['name'] }} from the sprint" title="Remove from sprint">&times;</button>
-          </form>
-          {% endif %}
-        </span>
-        {% else %}<span class="hint">No members added yet.</span>{% endfor %}
+    {% for m in members %}<span class="badge badge-role-member member-chip">{{ m['name'] }}</span>
+    {% else %}<span class="hint">Nobody yet.</span>{% endfor %}
   </div>
-  <details class="disclosure">
-    <summary>+ Add team member</summary>
-    <form method="POST" action="{{ url_for('sprints.add_sprint_member', sprint_id=sprint['id']) }}" style="display:flex;gap:8px;margin-top:8px;max-width:340px">
-      <select name="user_id">
-        {% for m in all_group_members %}<option value="{{ m['id'] }}">{{ m['name'] }}</option>{% endfor %}
-      </select>
-      <button class="btn btn-outline btn-sm" type="submit">Add</button>
-    </form>
-  </details>
+  <p class="hint">People join automatically when a task is assigned to them, when they log time, or when they are the Scrum Master.</p>
 </div>
 
 <div class="kanban" style="grid-template-columns:1fr 1fr">
   <div class="kanban-col">
-    <h3><span class="dot" style="background:var(--ink-soft)"></span> Product backlog</h3>
+    <h3 aria-level="2"><span class="dot" style="background:var(--ink-soft)"></span> Product backlog</h3>
     {% for t in backlog %}
     <div class="task-card priority-{{ t['priority'] }}">
       <div class="task-top">
-        <h4>{{ t['title'] }}</h4>
+        <h4 aria-level="3">{{ t['title'] }}</h4>
         <span class="badge badge-{{ t['priority'] }}">{{ t['priority'] }}</span>
       </div>
       <div class="meta">{% if t['expected_hours'] %}<span>{{ t['expected_hours'] }}h</span>{% endif %}</div>
@@ -100,11 +84,11 @@
   </div>
 
   <div class="kanban-col">
-    <h3><span class="dot" style="background:var(--primary)"></span> In this sprint</h3>
+    <h3 aria-level="2"><span class="dot" style="background:var(--primary)"></span> In this sprint</h3>
     {% for t in sprint_tasks %}
     <div class="task-card priority-{{ t['priority'] }}">
       <div class="task-top">
-        <h4>{{ t['title'] }}</h4>
+        <h4 aria-level="3">{{ t['title'] }}</h4>
         <span class="badge badge-{{ t['priority'] }}">{{ t['priority'] }}</span>
       </div>
       <div class="meta">{% if t['expected_hours'] %}<span>{{ t['expected_hours'] }}h expected</span>{% endif %}</div>

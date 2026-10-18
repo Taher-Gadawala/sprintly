@@ -14,33 +14,33 @@
         <button type="button" class="modal-close" onclick="this.closest('details').removeAttribute('open')" aria-label="Close">&times;</button>
         <form method="POST" action="{{ url_for('team.create_user') }}">
           <div class="field">
-            <label>Full name</label>
-            <input type="text" name="name" required>
+            <label>Full name
+            <input type="text" name="name" required></label>
           </div>
           <div class="field">
-            <label>Email</label>
-            <input type="email" name="email" required>
+            <label>Email
+            <input type="email" name="email" required></label>
           </div>
           <p class="hint" style="margin:0 0 12px">We email them a link to choose their own password. You never see or set it.</p>
 
           {% if current_user['role'] == 'admin' %}
           <div class="field">
-            <label>Role</label>
+            <label>Role
             <select name="role" id="team-role-select" onchange="toggleTeamRoleFields()">
               <option value="member">Member (employee)</option>
               <option value="manager">Manager</option>
               <option value="admin">Admin</option>
-            </select>
+            </select></label>
           </div>
           <div class="field" id="team-member-group-field">
-            <label>Group</label>
+            <label>Group
             <select name="group_id">
               {% for g in groups %}<option value="{{ g['id'] }}">{{ g['name'] }}</option>{% endfor %}
-            </select>
+            </select></label>
           </div>
           <div class="field" id="team-manager-groups-field" style="display:none">
-            <label>Groups they manage</label>
-            <fieldset class="checkbox-list">
+            <span class="field-label" id="team-managed-label">Groups they manage</span>
+            <fieldset class="checkbox-list" aria-labelledby="team-managed-label">
               {% for g in groups %}
                 <label><input type="checkbox" name="managed_groups" value="{{ g['id'] }}"> {{ g['name'] }}</label>
               {% endfor %}
@@ -49,10 +49,10 @@
           {% else %}
           <input type="hidden" name="role" value="member">
           <div class="field">
-            <label>Group</label>
+            <label>Group
             <select name="group_id">
               {% for g in groups %}<option value="{{ g['id'] }}">{{ g['name'] }}</option>{% endfor %}
-            </select>
+            </select></label>
           </div>
           {% endif %}
 
@@ -74,12 +74,27 @@
       <td>{{ u['email'] }}</td>
       <td><span class="badge badge-role-{{ u['role'] }}">{{ u['role'] }}</span></td>
       <td>{{ u['group_name'] or '—' }}</td>
-      <td><span class="badge badge-user-{{ u['status'] }}">{{ u['status']|capitalize }}</span></td>
+      <td><span class="badge badge-user-{{ u['status'] }}">{{ u['status']|capitalize }}</span>{% if u['status'] == 'deactivated' and u['deactivated_at'] %}<div class="hint">since {{ u['deactivated_at'][:10] }}</div>{% endif %}</td>
       <td>
         {% if u['status'] == 'pending' %}
         <form method="POST" action="{{ url_for('team.resend_invite', user_id=u['id']) }}" class="inline-form">
           <button class="btn btn-outline btn-sm" type="submit">Resend invite</button>
         </form>
+        {% endif %}
+        {% if u['id'] in can_change %}
+          {% if u['status'] == 'deactivated' %}
+          <form method="POST" action="{{ url_for('team.reactivate_user', user_id=u['id']) }}" class="inline-form"
+                data-confirm="Reactivate {{ u['name'] }}? They will be able to log in again. Tasks they used to have stay unassigned.">
+            <button class="btn btn-outline btn-sm" type="submit">Reactivate</button>
+          </form>
+          {% else %}
+          {% set n = open_task_counts.get(u['id'], 0) %}
+          {% set sm = scrum_master_counts.get(u['id'], 0) %}
+          <form method="POST" action="{{ url_for('team.deactivate_user', user_id=u['id']) }}" class="inline-form"
+                data-confirm="Deactivate {{ u['name'] }}? They will not be able to log in. {% if n %}{{ n }} open task{{ 's' if n != 1 }} will become unassigned.{% else %}They have no open tasks.{% endif %}{% if sm %} They will no longer be Scrum Master of {{ sm }} sprint{{ 's' if sm != 1 }}.{% endif %} Finished work and history are kept.">
+            <button class="btn btn-outline btn-sm" type="submit" aria-label="Deactivate {{ u['name'] }}">Deactivate</button>
+          </form>
+          {% endif %}
         {% endif %}
       </td>
     </tr>

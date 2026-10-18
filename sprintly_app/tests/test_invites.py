@@ -50,9 +50,9 @@ def test_accepting_invite_sets_password_and_activates(world, login, app, monkeyp
     token = _token(outbox)
     client = app.test_client()
     assert client.get(f"/invite/{token}").status_code == 200
-    resp = client.post(f"/invite/{token}", data={"password": "my-own-pass1", "confirm": "my-own-pass1"})
+    resp = client.post(f"/invite/{token}", data={"password": "Orange-Tiger-42!", "confirm": "Orange-Tiger-42!"})
     assert resp.status_code == 302
-    assert app.test_client().post("/login", data={"email": "new.person@example.com", "password": "my-own-pass1"}).status_code == 302
+    assert app.test_client().post("/login", data={"email": "new.person@example.com", "password": "Orange-Tiger-42!"}).status_code == 302
 
 
 def test_invite_link_works_only_once(world, login, app, monkeypatch):
@@ -60,7 +60,7 @@ def test_invite_link_works_only_once(world, login, app, monkeypatch):
     _invite(login("manager@demo.com"), world)
     token = _token(outbox)
     client = app.test_client()
-    client.post(f"/invite/{token}", data={"password": "my-own-pass1", "confirm": "my-own-pass1"})
+    client.post(f"/invite/{token}", data={"password": "Orange-Tiger-42!", "confirm": "Orange-Tiger-42!"})
     assert client.get(f"/invite/{token}").status_code == 410
 
 
@@ -77,7 +77,23 @@ def test_weak_or_mismatched_password_is_rejected(world, login, app, monkeypatch)
     token = _token(outbox)
     client = app.test_client()
     assert client.post(f"/invite/{token}", data={"password": "short", "confirm": "short"}).status_code == 200
-    assert client.post(f"/invite/{token}", data={"password": "longenough1", "confirm": "different12"}).status_code == 200
+    assert client.post(f"/invite/{token}", data={"password": "Longenough1!", "confirm": "Different12!"}).status_code == 200
+    assert db.query("SELECT status FROM users WHERE email='new.person@example.com'", one=True)["status"] == "pending"
+
+
+def test_invite_page_names_the_missing_requirements(world, login, app, monkeypatch):
+    outbox = _sent(monkeypatch)
+    _invite(login("manager@demo.com"), world)
+    page = app.test_client().post(f"/invite/{_token(outbox)}", data={"password": "alllowercase", "confirm": "alllowercase"}).get_data(as_text=True)
+    assert "an uppercase letter" in page and "a number" in page
+
+
+def test_invite_password_cannot_contain_the_persons_name_or_email(world, login, app, monkeypatch):
+    outbox = _sent(monkeypatch)
+    _invite(login("manager@demo.com"), world)          # New Person <new.person@example.com>
+    token = _token(outbox)
+    page = app.test_client().post(f"/invite/{token}", data={"password": "Person-Stone-77!", "confirm": "Person-Stone-77!"}).get_data(as_text=True)
+    assert "cannot contain your name" in page
     assert db.query("SELECT status FROM users WHERE email='new.person@example.com'", one=True)["status"] == "pending"
 
 
@@ -118,7 +134,22 @@ def test_resend_invalidates_the_old_link(world, login, app, monkeypatch):
 def test_create_admin_command(app):
     result = app.test_cli_runner().invoke(
         args=["create-admin", "--name", "Root", "--email", "root@example.com"],
-        input="adminpass123\nadminpass123\n")
+        input="Orange-Tiger-42!\nOrange-Tiger-42!\n")
     assert result.exit_code == 0, result.output
     row = db.query("SELECT role,status FROM users WHERE email='root@example.com'", one=True)
     assert (row["role"], row["status"]) == ("admin", "active")
+
+
+def test_create_admin_refuses_a_weak_password(app):
+    result = app.test_cli_runner().invoke(
+        args=["create-admin", "--name", "Root", "--email", "root@example.com"],
+        input="adminpass123\nadminpass123\n")
+    assert result.exit_code != 0 and "uppercase" in result.output
+    assert db.query("SELECT id FROM users WHERE email='root@example.com'") == []
+
+
+def test_create_admin_refuses_a_password_containing_the_email_name(app):
+    result = app.test_cli_runner().invoke(
+        args=["create-admin", "--name", "Root", "--email", "rootuser@example.com"],
+        input="Rootuser-Fig-77!\nRootuser-Fig-77!\n")
+    assert result.exit_code != 0 and "cannot contain" in result.output

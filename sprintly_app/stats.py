@@ -22,16 +22,16 @@ planned hours down to zero at the target end date. "actual" plots
 remaining hours (planned minus cumulative logged) at the moment of each
 log entry, anchored at the sprint's start and extended flat up to the
 current moment (or the sprint's completion) so the line always visibly
-reaches "now" even before anything's been logged. "forecast" is a
-least-squares trend line through the actual points, projected forward to
-the end of the display window -- with only one distinct data point (i.e.
-nothing logged yet) there's no evidence of a different pace, so it
-mirrors the ideal line, which is the only honest guess at that point.
+reaches "now" even before anything's been logged. "forecast" comes from
+prediction.py: a least-squares burn rate through the DAILY remaining work,
+followed forward from where the sprint stands now (docs/PREDICTION.md). With
+fewer than 3 days of data it follows the ideal line instead and says so.
 
 effort_series(): cumulative hours logged, plotted the same way.
 """
 import datetime
 import database as db
+import prediction
 import timeutil
 
 
@@ -132,7 +132,7 @@ def _remaining_timeline(sprint_id, cutoff):
 
 def burndown_series(sprint):
     if not sprint["start_date"]:
-        return {"start_iso": None, "planned_hours": 0, "ideal": [], "actual": [], "forecast": []}
+        return {"start_iso": None, "planned_hours": 0, "ideal": [], "actual": [], "forecast": [], "prediction": None}
 
     start_dt, end_dt, cutoff = _sprint_window(sprint)
     now = timeutil.now_utc()
@@ -152,7 +152,8 @@ def burndown_series(sprint):
     # Real data points only (this is what the forecast regresses on): the plan
     # at the start, then the remaining work after every log / completion.
     evidence = [{"x": 0, "y": planned}]
-    for when, remaining in _remaining_timeline(sprint["id"], cutoff):
+    timeline = _remaining_timeline(sprint["id"], cutoff)
+    for when, remaining in timeline:
         evidence.append({"x": hrs(when), "y": remaining})
 
     # For rendering, extend the actual line flat to "now" (or completion)
@@ -161,48 +162,24 @@ def burndown_series(sprint):
     if cutoff_x > actual[-1]["x"]:
         actual.append({"x": cutoff_x, "y": actual[-1]["y"]})
 
-    forecast = _predict(evidence, planned, total_hours, cutoff_x, actual[-1]["y"], hrs(display_end_dt))
+    daily = prediction.daily_remaining(timeline, planned, start_dt, cutoff)
+    end_date = datetime.date.fromisoformat(sprint["end_date"]) if sprint["end_date"] else daily[-1][0]
+    result = prediction.forecast(daily, planned, end_date, total_hours, cutoff_x, hrs(display_end_dt))
     return {
         "start_iso": start_dt.isoformat(),
         "planned_hours": planned,
         "ideal": ideal,
         "actual": actual,
-        "forecast": forecast,
+        "forecast": result.pop("line"),
+        "prediction": result,
     }
 
 
-def _predict(evidence, planned, total_hours, cutoff_x, current_y, display_end_x):
-    """Estimates a velocity (hours burned per hour elapsed) by least-squares
-    fit through the real logged data points, then projects forward from
-    wherever the actual line currently stands -- so the forecast always
-    connects smoothly to the actual line instead of jumping to wherever
-    the raw regression formula would put it.
-
-    With no real evidence yet (nothing logged), there's no basis to expect
-    anything other than the plan, so the forecast is drawn as a direct
-    continuation of the ideal line itself, rather than "flat, then
-    catching up" -- that would make it look like the sprint has already
-    fallen behind on day one, which isn't a claim the data supports."""
-    xs = [p["x"] for p in evidence]
-    ys = [p["y"] for p in evidence]
-    n = len(xs)
-    mean_x = sum(xs) / n
-    denom = sum((x - mean_x) ** 2 for x in xs)
-    end_x = max(display_end_x, cutoff_x)
-
-    if denom < 1e-6:
-        ideal_slope = -planned / total_hours if total_hours else 0
-        start_y = max(planned + ideal_slope * cutoff_x, 0)
-        end_y = max(planned + ideal_slope * end_x, 0)
-        return [{"x": cutoff_x, "y": round(start_y, 2)}, {"x": end_x, "y": round(end_y, 2)}]
-
-    mean_y = sum(ys) / n
-    slope = sum((xs[i] - mean_x) * (ys[i] - mean_y) for i in range(n)) / denom
-    projected_y = max(current_y + slope * (end_x - cutoff_x), 0)
-    return [
-        {"x": cutoff_x, "y": round(current_y, 2)},
-        {"x": end_x, "y": round(projected_y, 2)},
-    ]
+def daily_remaining_for(sprint):
+    """[(date, remaining hours at the end of that day)] for one sprint (used by the prediction report)."""
+    start_dt, _, cutoff = _sprint_window(sprint)
+    timeline = _remaining_timeline(sprint["id"], cutoff)
+    return prediction.daily_remaining(timeline, sprint_planned_hours(sprint["id"]), start_dt, cutoff)
 
 
 def effort_series(sprint):

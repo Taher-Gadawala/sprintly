@@ -1,5 +1,6 @@
 <form method="GET" class="filter-bar" action="{{ url_for('boards.view_board', board_id=board['id']) }}">
   <input type="hidden" name="sort" value="{{ sort }}">
+  {% if active_sprints|length > 1 and active_sprint %}<input type="hidden" name="sprint" value="{{ active_sprint['id'] }}">{% endif %}
   <input type="search" name="q" value="{{ filters['q'] }}" placeholder="Search tasks…" aria-label="Search tasks">
   <select name="assignee" aria-label="Filter by assignee">
     <option value="">Everyone</option>
@@ -11,7 +12,11 @@
     <option value="">Any priority</option>
     {% for p in ['urgent', 'high', 'medium', 'low'] %}<option value="{{ p }}" {{ 'selected' if filters['priority'] == p }}>{{ p|capitalize }}</option>{% endfor %}
   </select>
+  <select name="type" aria-label="Filter by type">
+    <option value="">Any type</option>
+    {% for value, label, help in task_types %}<option value="{{ value }}" {{ 'selected' if filters['type'] == value }}>{{ label }}</option>{% endfor %}
+  </select>
   <button class="btn btn-outline btn-sm" type="submit">Filter</button>
-  {% if filters_active %}<a class="btn btn-outline btn-sm" href="{{ url_for('boards.view_board', board_id=board['id'], sort=sort) }}">Clear filters</a>
+  {% if filters_active %}<a class="btn btn-outline btn-sm" href="{{ url_for('boards.view_board', board_id=board['id'], sort=sort, sprint=active_sprint['id'] if active_sprints|length > 1 else None) }}">Clear filters</a>
   <span class="hint">Showing matching tasks only. Totals still cover the whole sprint.</span>{% endif %}
 </form>

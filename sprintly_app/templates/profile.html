@@ -11,22 +11,33 @@
 
 <div class="card" style="max-width:440px">
   <p class="hint" style="margin-top:0">Signed in as <strong>{{ current_user['email'] }}</strong></p>
-  <h3>Change password</h3>
+  <h3 aria-level="2">Change password</h3>
   <form method="POST" action="{{ url_for('auth.profile') }}">
     <div class="field">
-      <label>Current password</label>
-      <input type="password" name="current_password" required autocomplete="current-password">
+      <label for="profile-current">Current password</label>
+      <input type="password" id="profile-current" name="current_password" required autocomplete="current-password">
     </div>
     <div class="field">
-      <label>New password</label>
-      <input type="password" name="new_password" required minlength="8" autocomplete="new-password">
-      <p class="hint" style="margin:4px 0 0">At least 8 characters.</p>
+      <label for="profile-new">New password</label>
+      <input type="password" id="profile-new" name="new_password" required minlength="10" maxlength="128" autocomplete="new-password" data-password-rules>
     </div>
     <div class="field">
-      <label>Confirm new password</label>
-      <input type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+      <label for="profile-confirm">Confirm new password</label>
+      <input type="password" id="profile-confirm" name="confirm_password" required minlength="10" maxlength="128" autocomplete="new-password">
     </div>
     <button class="btn btn-primary" type="submit">Update password</button>
+  </form>
+</div>
+
+<div class="card" style="max-width:440px;margin-top:20px">
+  <h3 aria-level="2">Email notifications</h3>
+  <form method="POST" action="{{ url_for('auth.profile_notifications') }}">
+    <label class="check-row">
+      <input type="checkbox" name="email_notifications" value="on" {{ 'checked' if current_user['email_notifications'] }}>
+      Email me when work is assigned to me, a sprint I am in starts, or a sprint ends with my tasks unfinished
+    </label>
+    <p class="hint">You are never emailed about something you did yourself.</p>
+    <button class="btn btn-primary" type="submit">Save</button>
   </form>
 </div>
 {% endblock %}

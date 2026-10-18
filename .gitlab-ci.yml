@@ -1,6 +1,8 @@
-# Runs the test suite on every merge request and on dev/main.
+# CI: runs the test suite on every merge request and on dev/main.
+# CD: after the tests pass on main, deploys to PythonAnywhere and checks /healthz (FS2101-296).
 stages:
   - test
+  - deploy
 
 pytest:
   stage: test
@@ -13,7 +15,25 @@ pytest:
   script:
     - cd sprintly_app
     - pip install -r requirements-dev.txt
-    - pytest
+    - pytest --cov=. --cov-report=term
+  coverage: '/TOTAL.*\s+(\d+%)$/'
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == "main"
+
+deploy:
+  stage: deploy
+  image: alpine:3.20
+  needs: ["pytest"]
+  resource_group: production          # never two deployments at the same time
+  environment:
+    name: production
+    url: https://$PA_DOMAIN
+  variables:
+    GIT_DEPTH: "0"                     # full history, so only the changed files are sent
+  before_script:
+    - apk add --no-cache curl git
+  script:
+    - sh deploy/pythonanywhere.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $PA_API_TOKEN

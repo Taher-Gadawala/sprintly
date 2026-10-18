@@ -1,30 +1,40 @@
 {% extends "base.html" %}
 {% block title %}Log in · Sprintly{% endblock %}
+{% block flashes %}{% endblock %}
 {% block content %}
-<div class="auth-shell">
-  <div class="card auth-card">
-    <div class="brand">
-      <div style="width:34px;height:34px;border-radius:9px;background:var(--primary);margin:0 auto 10px;position:relative">
-        <div style="position:absolute;inset:8px;border-radius:4px;background:rgba(255,255,255,.85)"></div>
-      </div>
-      <h2>Sprintly</h2>
-      <a href="https://sprintly.com" target="_blank" rel="noopener" class="brand-url">sprintly.com</a>
-      <p class="hint">Log in to your workspace</p>
-    </div>
+<div class="login-shell">
+  <section class="login-brand" aria-label="About Sprintly">
+    <div class="login-logo"><img src="{{ url_for('static', filename='img/sprintly-logo.png') }}" alt="Sprintly" width="220" height="62"></div>
+    <h2>Plan the sprint. Track the work. Hit the date.</h2>
+    <ul class="login-points">
+      <li>One board for the backlog, the sprint and review</li>
+      <li>Burndown and forecast without spreadsheets</li>
+      <li>Clear roles for admins, managers and members</li>
+    </ul>
+    <a href="https://sprintly.com" target="_blank" rel="noopener" class="login-url">sprintly.com</a>
+  </section>
+
+  <section class="login-form card" aria-labelledby="login-title">
+    <h1 id="login-title">Log in</h1>
+    <p class="hint login-sub">Welcome back. Use the email your invite was sent to.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="login-alert login-alert-{{ category }}" role="alert">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
     <form method="POST">
       <div class="field">
-        <label>Email</label>
-        <input type="email" name="email" required autofocus>
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" value="{{ email or '' }}" required autocomplete="username" {{ '' if email else 'autofocus' }}>
       </div>
       <div class="field">
-        <label>Password</label>
-        <input type="password" name="password" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" required autocomplete="current-password" {{ 'autofocus' if email else '' }}>
       </div>
       <button class="btn btn-primary btn-block" type="submit">Log in</button>
     </form>
-    <p class="hint" style="text-align:center;margin-top:16px">
-      Need an account? Ask your admin or manager to add you from the Team page.
-    </p>
-  </div>
+    <p class="hint login-help"><a href="{{ url_for('auth.forgot_password') }}">Forgot your password?</a></p>
+    <p class="hint login-help">Need an account? Ask your admin or manager to add you from the Team page.</p>
+  </section>
 </div>
 {% endblock %}

@@ -1,9 +1,11 @@
 import random
 import string
-from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
+from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
 
 import database as db
 import stats
+import task_types
+import velocity
 from auth import login_required, current_user, can_view_group, can_manage_group, can_run_sprint, get_board_or_404
 
 bp = Blueprint("boards", __name__)
@@ -29,7 +31,9 @@ def my_time_entries(user_id, sprint_id):
 
 
 def group_members(group_id):
-    return db.query("SELECT * FROM users WHERE group_id=? ORDER BY name", (group_id,))
+    """People who can be given work in this group. Deactivated accounts are left out, so they never
+    appear in an assignee or Scrum Master list and a forged id for one is refused."""
+    return db.query("SELECT * FROM users WHERE group_id=? AND status != 'deactivated' ORDER BY name", (group_id,))
 
 
 @bp.route("/groups/<int:group_id>/boards", methods=["POST"])
@@ -57,10 +61,12 @@ VALID_PRIORITIES = ("low", "medium", "high", "urgent")
 def _read_filters():
     """Filters come from the URL (?q=&assignee=&priority=) so a filtered board can be bookmarked or shared."""
     priority = request.args.get("priority", "")
+    task_type = request.args.get("type", "")
     return {
         "q": request.args.get("q", "").strip()[:100],
         "assignee": request.args.get("assignee", ""),          # '', 'me', 'unassigned' or a user id
         "priority": priority if priority in VALID_PRIORITIES else "",
+        "type": task_type if task_type in task_types.VALUES else "",     # '', bug, task, feature or us
     }
 
 
@@ -69,6 +75,8 @@ def _matches(task, f, user):
     if q and q not in (task["title"] or "").lower() and q not in (task["description"] or "").lower():
         return False
     if f["priority"] and task["priority"] != f["priority"]:
+        return False
+    if f["type"] and task["type"] != f["type"]:
         return False
     who = f["assignee"]
     if who == "me":
@@ -100,7 +108,7 @@ def view_board(board_id):
         (board_id,),
     )
     members = group_members(board["group_id"])
-    ctx = _current_sprint_context(board_id)
+    ctx = _current_sprint_context(board_id, request.args.get("sprint"))
 
     # Filters only change what is SHOWN; the totals and charts stay about the whole sprint.
     filters = _read_filters()
@@ -125,6 +133,14 @@ def view_board(board_id):
     )
 
 
+@bp.route("/boards/<int:board_id>/velocity.json")
+@login_required
+def velocity_json(board_id):
+    """Chart data for the board page: planned vs completed hours of the last completed sprints."""
+    board = get_board_or_404(board_id)
+    return jsonify(velocity.board_velocity(board["id"]))
+
+
 def _sprint_participants(sprint_id):
     members = db.query(
         "SELECT u.* FROM users u JOIN sprint_members sm ON sm.user_id=u.id WHERE sm.sprint_id=?", (sprint_id,)
@@ -132,19 +148,31 @@ def _sprint_participants(sprint_id):
     return members
 
 
-def _current_sprint_context(board_id):
-    """Data for the board's featured planning sprint (if any) and featured
+def _pick_active_sprint(active_sprints, requested):
+    """The sprint to show: the one named in ?sprint= if it is really one of this board's
+    ACTIVE sprints, otherwise the newest. A wrong or forged number just gives the default."""
+    if requested and str(requested).isdigit():
+        for sprint in active_sprints:
+            if sprint["id"] == int(requested):
+                return sprint
+    return active_sprints[0] if active_sprints else None
+
+
+def _current_sprint_context(board_id, selected_sprint_id=None):
+    """Data for the board's featured planning sprint (if any) and the SELECTED
     active sprint (if any) -- the ones shown directly as columns on the
-    unified board page. Older/other sprints are surfaced separately as a
-    simple list so nothing is lost, just not front-and-center."""
+    unified board page. When a board has several active sprints, tabs let
+    people switch (?sprint=<id>); the newest one is shown by default.
+    Older/other sprints are listed separately so nothing is lost."""
     planning_sprint = db.query(
         "SELECT * FROM sprints WHERE board_id=? AND status='planning' ORDER BY created_at DESC LIMIT 1",
         (board_id,), one=True,
     )
-    active_sprint = db.query(
-        "SELECT * FROM sprints WHERE board_id=? AND status='active' ORDER BY created_at DESC LIMIT 1",
-        (board_id,), one=True,
+    active_sprints = db.query(
+        "SELECT * FROM sprints WHERE board_id=? AND status='active' ORDER BY created_at DESC, id DESC",
+        (board_id,),
     )
+    active_sprint = _pick_active_sprint(active_sprints, selected_sprint_id)
 
     planning_tasks, planning_members, planning_scrum_master = [], [], None
     if planning_sprint:
@@ -186,14 +214,15 @@ def _current_sprint_context(board_id):
                 "SELECT * FROM users WHERE id=?", (active_sprint["scrum_master_id"],), one=True
             )
 
-    featured_ids = {s["id"] for s in (planning_sprint, active_sprint) if s}
-    all_sprints = db.query("SELECT * FROM sprints WHERE board_id=? ORDER BY created_at DESC", (board_id,))
+    # Every active sprint has its own tab, so only planning (non-featured) and finished sprints are "other".
+    featured_ids = {s["id"] for s in [planning_sprint, *active_sprints] if s}
+    all_sprints = db.query("SELECT * FROM sprints WHERE board_id=? ORDER BY created_at DESC, id DESC", (board_id,))
     other_sprints = [s for s in all_sprints if s["id"] not in featured_ids]
 
     return dict(
         planning_sprint=planning_sprint, planning_tasks=planning_tasks,
         planning_members=planning_members, planning_scrum_master=planning_scrum_master,
-        active_sprint=active_sprint, todo=todo, in_progress=in_progress, in_review=in_review, completed=completed,
+        active_sprint=active_sprint, active_sprints=active_sprints, todo=todo, in_progress=in_progress, in_review=in_review, completed=completed,
         active_members=active_members, active_scrum_master=active_scrum_master,
         total_logged=total_logged, planned_hours=planned_hours, pct_complete=pct_complete, task_count=task_count,
         other_sprints=other_sprints,

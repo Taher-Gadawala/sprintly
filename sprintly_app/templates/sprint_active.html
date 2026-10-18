@@ -43,27 +43,28 @@
 <div class="chart-card-large">
   <div class="chart-card-head">
     <div>
-      <h3>Burndown &amp; forecast</h3>
+      <h3 aria-level="2">Burndown &amp; forecast</h3>
       <p class="hint" style="margin:0">Remaining work vs. the ideal pace, with a forecast of where the sprint is headed.</p>
     </div>
   </div>
-  <div class="chart-canvas-wrap-lg"><canvas id="burndownChart"></canvas></div>
+  <p id="forecastStatus" class="forecast-status" role="status" aria-live="polite"></p>
+  <div class="chart-canvas-wrap-lg"><canvas id="burndownChart" role="img" aria-label="Burndown chart: hours remaining each day against the ideal pace and the forecast. The forecast sentence above it says whether the sprint is on track."></canvas></div>
   <div class="legend">
     <span><span class="sw" style="background:#B9AFA5"></span> Ideal</span>
     <span><span class="sw" style="background:#EF5A0C"></span> Actual</span>
     <span><span class="sw" style="background:#3B6E8F"></span> Forecast</span>
   </div>
-  <p class="chart-note"><strong>How to read it:</strong> Remaining work is the sum, over every task, of its estimate minus the hours logged on it (never below zero). A completed task counts as zero remaining, so finishing a task makes the line drop even if no hours were logged. The forecast is a least-squares trend through the real data points, projected to the end of the sprint; it is a statistical projection, not a trained machine-learning model.</p>
+  <p class="chart-note"><strong>How to read it:</strong> Remaining work is the sum, over every task, of its estimate minus the hours logged on it (never below zero). A completed task counts as zero remaining, so finishing a task makes the line drop even if no hours were logged. The forecast takes the hours still open at the end of each day, finds the average number of hours finished per day with a straight-line fit, and follows that pace from today. It needs 3 days of data; before that it follows the ideal pace. It is a statistical projection, not a trained machine-learning model.</p>
 </div>
 
 <div class="secondary-charts">
   <div class="chart-card">
-    <h4>Accumulated effort</h4>
-    <div class="chart-canvas-wrap-sm"><canvas id="effortChart"></canvas></div>
+    <h4 aria-level="2">Accumulated effort</h4>
+    <div class="chart-canvas-wrap-sm"><canvas id="effortChart" role="img" aria-label="Accumulated effort chart: total hours logged so far in this sprint."></canvas></div>
     <p class="chart-note">Cumulative hours logged across the team, day by day.</p>
   </div>
   <div class="chart-card">
-    <h4>Team on this sprint</h4>
+    <h4 aria-level="2">Team on this sprint</h4>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       {% for m in members %}<span class="badge badge-role-member">{{ m['name'] }}</span>{% endfor %}
     </div>
@@ -74,8 +75,8 @@
 {% include "_effort_by_member.html" %}
 
 <div class="kanban">
-  <div class="kanban-col todo">
-    <h3><span class="dot"></span> To Do ({{ todo|length }})</h3>
+  <div class="kanban-col todo" data-drop-stage="todo">
+    <h3 aria-level="2"><span class="dot"></span> To Do ({{ todo|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * todo|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in todo %}
       {% include "_sprint_task_card.html" %}
@@ -83,8 +84,8 @@
       {{ empty_state('Nothing waiting', 'Every task has been started.') }}
     {% endfor %}
   </div>
-  <div class="kanban-col in_progress">
-    <h3><span class="dot"></span> In progress ({{ in_progress|length }})</h3>
+  <div class="kanban-col in_progress" data-drop-stage="in_progress">
+    <h3 aria-level="2"><span class="dot"></span> In progress ({{ in_progress|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_progress|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in in_progress %}
       {% include "_sprint_task_card.html" %}
@@ -92,8 +93,8 @@
       {{ empty_state('Nothing in progress', 'Start a task from To Do.') }}
     {% endfor %}
   </div>
-  <div class="kanban-col in_review">
-    <h3><span class="dot"></span> In review ({{ in_review|length }})</h3>
+  <div class="kanban-col in_review" data-drop-stage="in_review">
+    <h3 aria-level="2"><span class="dot"></span> In review ({{ in_review|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ (100 * in_review|length / task_count)|round if task_count else 0 }}%"></div></div>
     {% for t in in_review %}
       {% include "_sprint_task_card.html" %}
@@ -101,8 +102,8 @@
       {{ empty_state('Nothing in review', 'Send finished work here for a check.') }}
     {% endfor %}
   </div>
-  <div class="kanban-col completed">
-    <h3><span class="dot"></span> Completed ({{ completed|length }})</h3>
+  <div class="kanban-col completed" data-drop-stage="completed">
+    <h3 aria-level="2"><span class="dot"></span> Completed ({{ completed|length }})</h3>
     <div class="col-progress-track"><div class="col-progress-fill" style="width:{{ pct_complete }}%"></div></div>
     {% for t in completed %}
       {% include "_sprint_task_card.html" %}

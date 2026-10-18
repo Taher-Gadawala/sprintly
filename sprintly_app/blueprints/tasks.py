@@ -1,6 +1,9 @@
-from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
+from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
 
 import database as db
+import notifications
+import sprint_members
+import task_types
 import validators
 from auth import (
     login_required, current_user, can_create_task, can_edit_task, can_change_status, can_run_sprint, is_assignee,
@@ -24,7 +27,11 @@ def create_task(board_id):
         return redirect(url_for("boards.view_board", board_id=board_id))
     description = request.form.get("description", "").strip()
     priority = request.form.get("priority", "medium")
-    expected_hours = float(request.form.get("expected_hours") or 0)
+    try:
+        expected_hours = validators.parse_estimate(request.form.get("expected_hours"))
+    except ValueError as err:
+        flash(str(err), "error")
+        return redirect(url_for("boards.view_board", board_id=board_id))
     expected_delivery_date = request.form.get("expected_delivery_date") or None
     if expected_delivery_date:
         try:
@@ -32,16 +39,42 @@ def create_task(board_id):
         except ValueError as err:
             flash(str(err), "error")
             return redirect(url_for("boards.view_board", board_id=board_id))
+    try:
+        task_type = task_types.parse(request.form.get("type"))       # blank = Task
+    except ValueError as err:
+        flash(str(err), "error")
+        return redirect(url_for("boards.view_board", board_id=board_id))
     assignee_id = request.form.get("assignee_id") or None
+    if assignee_id is not None:
+        allowed = {m["id"] for m in group_members(board["group_id"])}
+        if not assignee_id.isdigit() or int(assignee_id) not in allowed:
+            abort(400)                              # forged id, someone from another group, or a deactivated account
+        assignee_id = int(assignee_id)
     tid = db.execute(
         """INSERT INTO tasks (board_id, title, description, priority, tag, assignee_id,
-           expected_hours, expected_delivery_date, created_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+           expected_hours, expected_delivery_date, created_by, type)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (board_id, title, description, priority, board["tag"], assignee_id,
-         expected_hours, expected_delivery_date, user["id"]),
+         expected_hours, expected_delivery_date, user["id"], task_type),
     )
     db.log_history("task", tid, title, "created", user["id"], board["group_id"])
+    if assignee_id:
+        _notify_assigned(tid, user, board)
     return redirect(url_for("boards.view_board", board_id=board_id))
+
+
+def _notify_assigned(task_id, actor, board):
+    """Tell the new assignee, unless they assigned it to themselves (FS2101-372)."""
+    task = db.query("SELECT * FROM tasks WHERE id=?", (task_id,), one=True)
+    lines = [f"{actor['name']} assigned you a task on the board {board['name']}:", "", f"  {task['title']}",
+             f"  Priority: {task['priority']}"]
+    if task["expected_hours"]:
+        lines.append(f"  Estimate: {task['expected_hours']:g} h")
+    if task["expected_delivery_date"]:
+        lines.append(f"  Due: {task['expected_delivery_date']}")
+    lines += ["", f"Open it: {url_for('task_views.view_task', task_id=task_id, _external=True)}"]
+    notifications.dispatch(notifications.message_for(
+        task["assignee_id"], f"{actor['name']} assigned you: {task['title']}", "\n".join(lines), skip_user_id=actor["id"]))
 
 
 def _get_sprint_for_task(task):
@@ -73,14 +106,20 @@ def edit_task(task_id):
     if priority not in VALID_PRIORITIES:
         priority = task["priority"]
 
+    task_type = task["type"]
+    if "type" in form:                               # same rule as above: only change what the form sent
+        try:
+            task_type = task_types.parse(form["type"])
+        except ValueError as err:
+            flash(str(err), "error")
+            return redirect(back)
+
     expected_hours = task["expected_hours"]
     if form.get("expected_hours", "") != "":
         try:
-            expected_hours = float(form["expected_hours"])
-        except ValueError:
-            expected_hours = -1
-        if not 0 <= expected_hours < 1000:
-            flash("Expected hours must be a number between 0 and 1000.", "error")
+            expected_hours = validators.parse_estimate(form["expected_hours"])
+        except ValueError as err:
+            flash(str(err), "error")
             return redirect(back)
 
     expected_delivery_date = form.get("expected_delivery_date") or task["expected_delivery_date"]
@@ -99,16 +138,20 @@ def edit_task(task_id):
             assignee_id = None                      # explicitly "Unassigned"
         else:
             allowed = {m["id"] for m in group_members(board["group_id"])}
-            if not raw.isdigit() or int(raw) not in allowed:
+            unchanged = raw.isdigit() and int(raw) == task["assignee_id"]      # e.g. a finished task whose owner was deactivated
+            if not raw.isdigit() or (int(raw) not in allowed and not unchanged):
                 abort(400)                          # forged id / someone from another group
             assignee_id = int(raw)
 
     db.execute(
         """UPDATE tasks SET title=?, description=?, priority=?, expected_hours=?,
-           expected_delivery_date=?, assignee_id=? WHERE id=?""",
-        (title, description, priority, expected_hours, expected_delivery_date, assignee_id, task_id),
+           expected_delivery_date=?, assignee_id=?, type=? WHERE id=?""",
+        (title, description, priority, expected_hours, expected_delivery_date, assignee_id, task_type, task_id),
     )
     db.log_history("task", task_id, title, "updated", user["id"], board["group_id"])
+    sprint_members.sync(task["sprint_id"])            # a changed assignee changes who is on the sprint
+    if assignee_id and assignee_id != task["assignee_id"]:
+        _notify_assigned(task_id, user, board)
     return redirect(back)
 
 
@@ -122,6 +165,7 @@ def delete_task(task_id):
         abort(403)
     db.execute("UPDATE tasks SET deleted_at=datetime('now') WHERE id=?", (task_id,))
     db.log_history("task", task_id, task["title"], "deleted", user["id"], board["group_id"])
+    sprint_members.sync(task["sprint_id"])
     flash("Task deleted.", "success")
     return redirect(request.referrer or url_for("boards.view_board", board_id=task["board_id"]))
 
@@ -139,6 +183,7 @@ def assign_task_to_sprint(task_id):
     if sprint["board_id"] != task["board_id"] or not can_run_sprint(user, sprint, board):
         abort(403)                                   # sprint planning: Scrum Master / manager only
     db.execute("UPDATE tasks SET sprint_id=? WHERE id=?", (sprint_id, task_id))
+    sprint_members.sync(sprint["id"])
     db.log_history("task", task_id, task["title"], f"added to {sprint['name']}", user["id"], board["group_id"])
     if task["expected_delivery_date"] and sprint["end_date"] and task["expected_delivery_date"] > sprint["end_date"]:
         flash(f"Heads up: '{task['title']}' is due {task['expected_delivery_date']}, after the sprint ends on {sprint['end_date']}.", "warning")
@@ -157,6 +202,7 @@ def remove_from_sprint(task_id):
     if not can_run_sprint(user, sprint, board):
         abort(403)
     db.execute("UPDATE tasks SET sprint_id=NULL WHERE id=?", (task_id,))
+    sprint_members.sync(sprint["id"])
     db.log_history("task", task_id, task["title"], f"removed from {sprint['name']} (back to backlog)", user["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint["id"]))
 
@@ -173,6 +219,11 @@ ALLOWED_MOVES = {
 }
 
 
+def _wants_json():
+    """Drag and drop sends the move with fetch() and wants a small JSON answer instead of a redirect."""
+    return request.headers.get("X-Requested-With") == "fetch"
+
+
 @bp.route("/tasks/<int:task_id>/move", methods=["POST"])
 @login_required
 def move_task(task_id):
@@ -186,13 +237,18 @@ def move_task(task_id):
     # Board-page kanban cards and the standalone sprint page both submit
     # this form, so send people back to wherever they came from.
     back = request.referrer or url_for("boards.view_board", board_id=task["board_id"])
-    if sprint["status"] != "active":
-        flash("Tasks can only move stages while the sprint is active.", "error")
+
+    def refuse(message):
+        if _wants_json():
+            return jsonify(ok=False, error=message), 409
+        flash(message, "error")
         return redirect(back)
+
+    if sprint["status"] != "active":
+        return refuse("Tasks can only move stages while the sprint is active.")
     new_stage = request.form.get("to", "")
     if (task["stage"], new_stage) not in ALLOWED_MOVES:
-        flash("That move is not allowed. Tasks go To Do, then In progress, then In review, then Completed.", "error")
-        return redirect(back)
+        return refuse("That move is not allowed. Tasks go To Do, then In progress, then In review, then Completed.")
     # completed_at feeds the burndown chart (FS2101-156): set when finished, cleared on reopen
     db.execute(
         "UPDATE tasks SET stage=?, completed_at=CASE WHEN ?='completed' THEN datetime('now') END WHERE id=?",
@@ -203,6 +259,8 @@ def move_task(task_id):
     if not is_assignee(user, task):
         label += " (manager override)"
     db.log_history("task", task_id, task["title"], label, user["id"], board["group_id"])
+    if _wants_json():
+        return jsonify(ok=True, stage=new_stage)
     return redirect(back)
 
 
@@ -235,6 +293,7 @@ def log_time(task_id):
         "INSERT INTO time_logs (task_id, user_id, hours, note, sprint_id) VALUES (?, ?, ?, ?, ?)",
         (task_id, user["id"], hours, note, task["sprint_id"]),
     )
+    sprint_members.sync(task["sprint_id"])
     db.log_history("task", task_id, task["title"], f"logged {hours:g}h", user["id"], board["group_id"])
     return redirect(back)
 
@@ -288,6 +347,7 @@ def delete_time_entry(log_id):
         flash("That sprint has finished, so its time entries can no longer be changed.", "error")
         return redirect(back)
     db.execute("DELETE FROM time_logs WHERE id=?", (log_id,))
+    sprint_members.sync(log["sprint_id"])
     db.log_history("task", task["id"], task["title"], f"deleted a time entry ({log['hours']:g}h)",
                    user["id"], board["group_id"])
     flash("Time entry deleted.", "success")

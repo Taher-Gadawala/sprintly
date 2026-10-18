@@ -2,6 +2,8 @@ from flask import Blueprint, request, render_template, redirect, url_for, flash,
 
 import database as db
 import mailer
+import notifications
+import sprint_members
 import stats
 import timeutil
 import validators
@@ -20,6 +22,51 @@ def _valid_scrum_master(board, raw_id):
     if not str(raw_id).isdigit() or int(raw_id) not in allowed:
         abort(400)
     return int(raw_id)
+
+
+def _task_lines(titles, limit=10):
+    lines = [f"  - {title}" for title in titles[:limit]]
+    if len(titles) > limit:
+        lines.append(f"  ...and {len(titles) - limit} more")
+    return lines
+
+
+def _notify_sprint_started(sprint, board, actor):
+    """One email per person on the sprint, listing THEIR tasks (FS2101-373). The person who pressed Start is skipped."""
+    link = url_for("boards.view_board", board_id=board["id"], _external=True)
+    messages = []
+    for member in db.query("SELECT user_id FROM sprint_members WHERE sprint_id=?", (sprint["id"],)):
+        mine = [t["title"] for t in db.query(
+            "SELECT title FROM tasks WHERE sprint_id=? AND assignee_id=? AND deleted_at IS NULL ORDER BY title",
+            (sprint["id"], member["user_id"]))]
+        lines = [f"{sprint['name']} on the board {board['name']} has started.",
+                 f"Target end date: {sprint['end_date']}" if sprint["end_date"] else "No target end date is set.", ""]
+        if mine:
+            lines += [f"Your tasks ({len(mine)}):", *_task_lines(mine)]
+        else:
+            lines.append("You have no tasks in it yet." if sprint["scrum_master_id"] != member["user_id"]
+                         else "You are the Scrum Master of this sprint.")
+        lines += ["", f"Open the board: {link}"]
+        messages += notifications.message_for(member["user_id"], f"{sprint['name']} has started", "\n".join(lines),
+                                              skip_user_id=actor["id"])
+    notifications.dispatch(messages)
+
+
+def _notify_sprint_unfinished(sprint, board, actor, unfinished, destination):
+    """Tell each person whose tasks were NOT finished, and where those tasks went (FS2101-373)."""
+    link = url_for("boards.view_board", board_id=board["id"], _external=True)
+    by_person = {}
+    for t in unfinished:
+        if t["assignee_id"]:
+            by_person.setdefault(t["assignee_id"], []).append(t["title"])
+    messages = []
+    for user_id, titles in by_person.items():
+        body = "\n".join([
+            f"{sprint['name']} on the board {board['name']} has ended.",
+            f"{len(titles)} of your task{'s' if len(titles) != 1 else ''} {'were' if len(titles) != 1 else 'was'} not finished "
+            f"and moved to {destination}:", "", *_task_lines(sorted(titles)), "", f"Open the board: {link}"])
+        messages += notifications.message_for(user_id, f"{sprint['name']} ended with unfinished tasks", body, skip_user_id=actor["id"])
+    notifications.dispatch(messages)
 
 
 @bp.route("/boards/<int:board_id>/sprints", methods=["POST"])
@@ -50,10 +97,7 @@ def create_sprint(board_id):
            VALUES (?, ?, ?, ?, ?)""",
         (board_id, name, scrum_master_id, product_owner_email, end_date),
     )
-    allowed = {m["id"] for m in group_members(board["group_id"])}
-    for uid in request.form.getlist("member_ids"):
-        if uid.isdigit() and int(uid) in allowed:      # ignore ids from outside the group
-            db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sid, int(uid)))
+    sprint_members.sync(sid)
     db.log_history("sprint", sid, name, "created", user["id"], board["group_id"])
     return redirect(url_for("sprints.view_sprint", sprint_id=sid))
 
@@ -130,56 +174,6 @@ def view_sprint(sprint_id):
     )
 
 
-@bp.route("/sprints/<int:sprint_id>/members", methods=["POST"])
-@login_required
-def add_sprint_member(sprint_id):
-    sprint, board = get_sprint_or_404(sprint_id)
-    if not can_manage_group(current_user(), board["group_id"]):
-        abort(403)
-    if sprint["status"] != "planning":
-        abort(404)
-    uid = request.form.get("user_id")
-    if uid and uid.isdigit() and int(uid) in {m["id"] for m in group_members(board["group_id"])}:
-        db.execute("INSERT OR IGNORE INTO sprint_members (sprint_id, user_id) VALUES (?, ?)", (sprint_id, int(uid)))
-        person = db.query("SELECT name FROM users WHERE id=?", (int(uid),), one=True)
-        db.log_history("sprint", sprint_id, sprint["name"], f"added {person['name']} to the sprint",
-                       current_user()["id"], board["group_id"])
-    return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
-
-
-@bp.route("/sprints/<int:sprint_id>/members/<int:user_id>/remove", methods=["POST"])
-@login_required
-def remove_sprint_member(sprint_id, user_id):
-    """Take someone off a sprint that is still being planned (managers and admins only)."""
-    user = current_user()
-    sprint, board = get_sprint_or_404(sprint_id)
-    if not can_manage_group(user, board["group_id"]):
-        abort(403)
-    back = request.referrer or url_for("sprints.view_sprint", sprint_id=sprint_id)
-    if sprint["status"] != "planning":
-        flash("Members can only be removed while the sprint is still in planning.", "error")
-        return redirect(back)
-    member = db.query(
-        "SELECT u.name FROM users u JOIN sprint_members sm ON sm.user_id = u.id WHERE sm.sprint_id = ? AND u.id = ?",
-        (sprint_id, user_id), one=True,
-    )
-    if member is None:
-        abort(404)
-    if sprint["scrum_master_id"] == user_id:
-        flash(f"{member['name']} is the Scrum Master. Choose a different Scrum Master (Edit sprint details) before removing them.", "error")
-        return redirect(back)
-    tasks_left = db.query(
-        "SELECT id FROM tasks WHERE sprint_id = ? AND assignee_id = ? AND deleted_at IS NULL", (sprint_id, user_id)
-    )
-    if tasks_left:
-        flash(f"{member['name']} still has {len(tasks_left)} task(s) in this sprint. Reassign them first.", "error")
-        return redirect(back)
-    db.execute("DELETE FROM sprint_members WHERE sprint_id = ? AND user_id = ?", (sprint_id, user_id))
-    db.log_history("sprint", sprint_id, sprint["name"], f"removed {member['name']} from the sprint", user["id"], board["group_id"])
-    flash(f"{member['name']} was removed from the sprint.", "success")
-    return redirect(back)
-
-
 @bp.route("/sprints/<int:sprint_id>/edit", methods=["POST"])
 @login_required
 def edit_sprint(sprint_id):
@@ -212,6 +206,7 @@ def edit_sprint(sprint_id):
         "UPDATE sprints SET name=?, scrum_master_id=?, end_date=?, product_owner_email=? WHERE id=?",
         (name, scrum_master_id, end_date, product_owner_email, sprint_id),
     )
+    sprint_members.sync(sprint_id)                    # the Scrum Master may have changed
     db.log_history("sprint", sprint_id, name, "details updated", user["id"], board["group_id"])
     if scrum_master_id != sprint["scrum_master_id"]:
         sm = db.query("SELECT name FROM users WHERE id=?", (scrum_master_id,), one=True) if scrum_master_id else None
@@ -257,7 +252,9 @@ def start_sprint(sprint_id):
         "UPDATE sprints SET status='active', start_date=?, started_at=datetime('now'), planned_hours=? WHERE id=?",
         (timeutil.today_kl().isoformat(), planned, sprint_id),
     )
+    sprint_members.sync(sprint_id)
     db.log_history("sprint", sprint_id, sprint["name"], "started", user["id"], board["group_id"])
+    _notify_sprint_started(sprint, board, user)
     # Starting a sprint from the board page should keep you on the board --
     # that's where you'll see it switch from a Planning column to live
     # In Progress / Completed columns. Starting from the standalone
@@ -289,7 +286,7 @@ def complete_sprint(sprint_id):
             flash("There is no planning sprint to move the unfinished tasks into. Plan a sprint first, or return them to the backlog.", "error")
             return redirect(request.referrer or url_for("sprints.view_sprint", sprint_id=sprint_id))
     unfinished = db.query(
-        "SELECT id, title FROM tasks WHERE sprint_id=? AND deleted_at IS NULL AND stage != 'completed'", (sprint_id,)
+        "SELECT id, title, stage, assignee_id FROM tasks WHERE sprint_id=? AND deleted_at IS NULL AND stage != 'completed'", (sprint_id,)
     )
 
     # One transaction: either the sprint closes AND its tasks move, or nothing changes.
@@ -303,16 +300,18 @@ def complete_sprint(sprint_id):
                 (target["id"] if target else None, t["id"]),
             )
             conn.execute(
-                "INSERT INTO sprint_carryover (task_id, from_sprint_id, to_sprint_id) VALUES (?, ?, ?)",
-                (t["id"], sprint_id, target["id"] if target else None),
+                "INSERT INTO sprint_carryover (task_id, from_sprint_id, to_sprint_id, stage_at_completion) VALUES (?, ?, ?, ?)",
+                (t["id"], sprint_id, target["id"] if target else None, t["stage"]),       # remember where it got to
             )
 
     db.log_history("sprint", sprint_id, sprint["name"], "completed", user["id"], board["group_id"])
+    sprint_members.sync(target["id"] if target else None)      # carried-over tasks bring their assignees along
     destination = f"sprint {target['name']}" if target else "the backlog"
     for t in unfinished:
         db.log_history("task", t["id"], t["title"], f"carried over from {sprint['name']} to {destination}",
                        user["id"], board["group_id"])
     if unfinished:
+        _notify_sprint_unfinished(sprint, board, user, unfinished, destination)
         flash(f"{len(unfinished)} unfinished task(s) moved to {destination}.", "success")
     return redirect(url_for("sprints.view_sprint", sprint_id=sprint_id))
 

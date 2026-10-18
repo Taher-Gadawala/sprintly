@@ -15,8 +15,8 @@
         <details class="disclosure" style="display:inline-block">
           <summary><span class="btn btn-outline btn-sm">Edit</span></summary>
           <form method="POST" action="{{ url_for('tasks.edit_time_entry', log_id=e['id']) }}" style="display:flex;gap:6px;margin-top:8px">
-            <input type="number" name="hours" step="0.25" min="0.25" max="24" value="{{ e['hours'] }}" required style="width:80px">
-            <input type="text" name="note" value="{{ e['note'] or '' }}" maxlength="500" placeholder="Note">
+            <input type="number" name="hours" aria-label="Hours" step="0.25" min="0.25" max="24" value="{{ e['hours'] }}" required style="width:80px">
+            <input type="text" name="note" aria-label="Note" value="{{ e['note'] or '' }}" maxlength="500" placeholder="Note">
             <button class="btn btn-primary btn-sm" type="submit">Save</button>
           </form>
         </details>

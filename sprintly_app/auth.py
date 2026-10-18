@@ -17,7 +17,12 @@ def current_user():
     if "user_id" not in session:
         return None
     if "_user_cache" not in g:
-        g._user_cache = db.query("SELECT * FROM users WHERE id = ?", (session["user_id"],), one=True)
+        user = db.query("SELECT * FROM users WHERE id = ?", (session["user_id"],), one=True)
+        if user is not None and user["status"] != "active":
+            user = None                      # deactivated while logged in: the very next request is logged out
+        if user is None:
+            session.clear()
+        g._user_cache = user
     return g._user_cache
 
 
