@@ -23,7 +23,6 @@ pytest:
 
 deploy:
   stage: deploy
-  image: alpine:3.20
   needs: ["pytest"]
   resource_group: production          # never two deployments at the same time
   environment:
@@ -32,7 +31,7 @@ deploy:
   variables:
     GIT_DEPTH: "0"                     # full history, so only the changed files are sent
   before_script:
-    - apk add --no-cache curl git
+    - command -v curl && command -v git    # the Monash runner is a shell runner: these are already installed
   script:
     - sh deploy/pythonanywhere.sh
   rules:
