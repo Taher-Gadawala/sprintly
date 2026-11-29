@@ -1,10 +1,21 @@
-# MA_Wednesday3pm_Team4: Sprintly
+# Sprintly
 
-FIT2101 S2 2026 group repository (Team KODIT).
+A scrum board web app built by Team KODIT (6 students) for FIT2101 at Monash University Malaysia, Semester 2 2026.
 
 Sprintly is a scrum board for software teams, built with Flask, Jinja and SQLite. It has boards with a backlog and sprint columns (To Do, In Progress, In Review, Completed), sprint planning, drag and drop, time logging, burndown and effort charts with a statistical prediction, a velocity chart, sprint reports, task types, role-based permissions, invitations, password reset and notifications by email.
 
 **Live site:** https://sprintly.pythonanywhere.com
+
+## My role
+
+I was **Project Manager** in Sprint 2 and **Scrum Master** in Sprint 3, and one of the main developers. My work included:
+
+- Task filtering on the sprint board
+- The burndown and effort charts, including the completion prediction ([how it works](sprintly_app/docs/PREDICTION.md))
+- The CI/CD pipeline: GitLab CI runs the tests on every merge request, and CD deploys `main` to PythonAnywhere
+- Deploying the live site
+- UI customisation
+- Automated tests and bug reporting
 
 ## Team
 
@@ -84,4 +95,4 @@ The project plan, risk register and AI usage log are in the team Google Drive fo
 
 ## Notes
 
-Do not share this repository outside the group and the teaching team.
+This repository is a copy of the team's university GitLab repository, shared as part of my portfolio with the team's agreement.
