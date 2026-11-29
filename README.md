@@ -8,7 +8,7 @@ Sprintly is a scrum board for software teams, built with Flask, Jinja and SQLite
 
 ## My role
 
-I was **Project Manager** in Sprint 2 and **Scrum Master** in Sprint 3, and one of the main developers. My work included:
+I was **Project Manager** in Sprint 1 and Sprint 2 and **Scrum Master** in Sprint 3, and one of the main developers. My work included:
 
 - Task filtering on the sprint board
 - The burndown and effort charts, including the completion prediction ([how it works](sprintly_app/docs/PREDICTION.md))
